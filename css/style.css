@@ -5,7 +5,7 @@ body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Tamil","No
 button,input,select,textarea{font:inherit}
 button{min-height:44px;cursor:pointer}
 a{color:var(--blue)}
-.wrap{max-width:1060px;margin:0 auto;padding:0 14px 110px}
+.wrap{max-width:1060px;margin:0 auto;padding:0 14px 170px}
 header.top{background:linear-gradient(135deg,#0a4a8a,#0b6fd0);color:#fff;padding:18px 0 14px}
 header.top .wrap{padding-bottom:0}
 header.top h1{margin:0;font-size:1.45rem;line-height:1.25}
@@ -103,3 +103,45 @@ th{background:var(--sky);color:var(--blue2)}
 .badge.status-guided{background:#e8f2fc;color:var(--blue2)}
 .badge.status-applied{background:#fff3d6;color:var(--amber)}
 .badge.status-selected{background:#e2f4ea;color:var(--green)}
+/* v1.2 student features */
+.deadline-banner{background:#e8f2fc;border:1px solid #b9d4f2;color:var(--blue2);border-radius:12px;padding:12px 14px;margin:16px 0;font-weight:600;overflow-wrap:anywhere}
+.deadline-banner.expired{background:#fdf0ef;border-color:#f0c4c0;color:var(--red)}
+.gate-card .deadline-banner{margin:12px 0}
+.direct-add{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:14px 0;background:#fbfdff}
+.direct-add h3,.guidance-block h3,.apt-check h3{margin-top:0}
+.direct-row{display:flex;gap:10px;flex-wrap:wrap}
+.direct-row input{flex:1 1 160px;min-width:0;text-transform:uppercase}
+.direct-row .btn{flex:0 0 auto}
+.btn.compare-on{background:var(--blue2);border-color:var(--blue2);color:#fff}
+.compare-bar{position:fixed;left:12px;right:12px;bottom:66px;z-index:55;background:#14202e;color:#fff;border-radius:14px;padding:10px 12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;box-shadow:0 8px 24px rgba(0,0,0,.28)}
+.compare-bar span{flex:1 1 160px;font-weight:700;min-width:0}
+.compare-bar .btn{min-height:44px}
+.modal.compare-modal{max-width:960px}
+.compare-table{min-width:620px}
+.compare-table th[scope="row"]{min-width:130px}
+.compare-table td{min-width:150px;overflow-wrap:anywhere}
+.compare-table .iconbtn{width:44px;min-width:44px}
+.why-box{border:1px solid #ecd28a;background:#fffaf0;border-radius:12px;padding:12px 14px;margin-top:12px;font-size:.93rem;overflow-wrap:anywhere}
+.reason-list{margin:8px 0;padding-left:20px}
+.reason-list li{margin:4px 0}
+.guidance-block{border-top:1px dashed var(--line);margin-top:18px;padding-top:14px}
+.apt-check{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:16px 0;background:#fbfdff}
+.apt-item{border-top:1px dashed var(--line);padding:10px 0;overflow-wrap:anywhere}
+.apt-item:first-of-type{border-top:none}
+@media(max-width:640px){.compare-bar{left:8px;right:8px}.direct-row .btn{flex:1 1 auto}}
+@media print{.compare-bar,.deadline-banner{display:none!important}}
+/* v1.4 5-year trend in course details */
+.trend-box{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:12px 0;background:#fbfdff;overflow-wrap:anywhere}
+.trend-box h4{margin:0 0 6px;color:var(--blue2);font-size:1rem}
+.trend-svg{width:100%;max-width:520px;height:auto;display:block;margin:6px auto}
+.trend-grid{stroke:#d8e4f0;stroke-width:1}
+.trend-line{stroke:#0b5cad;stroke-width:2.5;stroke-linecap:round}
+.trend-dot{fill:#0b5cad;stroke:#fff;stroke-width:1.5}
+.trend-zline{stroke:#137547;stroke-width:2;stroke-dasharray:6 4}
+.trend-axis{font-size:10px;fill:#5a6b7c}
+.trend-val{font-size:10px;font-weight:700;fill:#0a4a8a}
+.trend-zlabel{font-size:10px;font-weight:700;fill:#137547}
+.trend-nqc{font-size:10px;font-weight:700;fill:#9a6a00}
+.trend-table{min-width:320px}
+.trend-table td,.trend-table th{white-space:nowrap}
+@media(max-width:640px){.trend-box{padding:10px}.trend-table{font-size:.84rem}}
