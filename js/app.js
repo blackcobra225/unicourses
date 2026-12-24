@@ -1,6 +1,7 @@
 'use strict';
 /* A/L University Course Selection Guide — student page.
    Data: data/data.json (UGC Handbook 2025/2026 + 2025/2026 cutoffs),
+   data/trend.json (5-year minimum Z-scores 2021/2022–2025/2026),
    data/translations.json, data/config.json (Google Sheets backend URL).
    No inline event handlers: delegated listeners with data-action only. */
 
@@ -16,11 +17,11 @@ checkTitle:'Your details',checkIntro:'Enter your A/L stream, subjects, district 
 name:'Student name (optional)',indexNo:'A/L index number (optional)',stream:'A/L stream',district:'District (where you sat A/L)',
 zscore:'Z-score',cgp:'Common General Paper % (optional)',olEng:'O/L English grade (optional)',olMaths:'O/L Mathematics grade (optional)',
 select:'— Select —',optional:'— Optional —',subjects:'Your 3 A/L subjects',subject:'Subject',grade:'Grade',
-find:'Find my courses',example:'Load example',clearSaved:'Clear saved data',cleared:'Saved data cleared on this device.',
+find:'Find my courses',
 errStream:'Please select your stream.',errDistrict:'Please select your district.',errZ:'Please enter your Z-score.',
 errSubjects:'Please select 3 different subjects with grades.',errCgp:'Common General Paper % must be between 0 and 100.',
 streams:{arts:'Arts',commerce:'Commerce',biological:'Biological Science',physical:'Physical Science',engineering_technology:'Engineering Technology',biosystems_technology:'Biosystems Technology'},
-coursesTitle:'Courses you can apply for',eligibleCount:'Eligible Uni-Codes',safe:'Safe',borderline:'Borderline',dream:'Dream',nqc:'NQC',
+coursesTitle:'Courses you can apply for',eligibleCount:'Eligible Uni-Codes',safe:'Safe',borderline:'Borderline',dream:'High Target',nqc:'NQC',
 aptitudeCount:'Aptitude test needed',cutoff:'2025/2026 cutoff',yourZ:'Your Z-score',difference:'Difference',intake:'Proposed intake',
 add:'Add to My List',added:'Added ✓',details:'Details',hideDetails:'Hide details',
 eligible:'Eligible',eligibleApt:'Eligible — aptitude test required',checkCond:'Check condition',notEligible:'Not eligible',
@@ -40,10 +41,10 @@ aboveCutoff:'above cutoff',belowCutoff:'below cutoff',
 listTitle:'My preference list',listIntro:'UGC tries your preferences in this order. Put the course you truly want first. Maximum 125 preferences.',
 listCount:'preferences',listEmpty:'Your list is empty. Add courses from the Courses page.',
 moveUp:'Move up',moveDown:'Move down',remove:'Remove',clearAll:'Clear all',confirmClear:'Clear your whole preference list?',
-autoArrange:'Auto-arrange: Dream → Borderline → Safe',
+autoArrange:'Auto-arrange: High Target → Borderline → Safe',
 autoNote:'Auto-arrange keeps your order inside each group. Remember: true preference order matters most — UGC selects in the order you give.',
 warnNoSafe:'Warning: no Safe course in your list. Add some Safe courses as backup.',
-warnOnlyDream:'Warning: your list has only Dream courses. Add Borderline and Safe courses too.',
+warnOnlyHighTarget:'Warning: your list has only High Target courses. Add Borderline and Safe courses too.',
 warnAptitude:'Some courses in your list need an aptitude / practical test. You must apply for and pass that test.',
 maxReached:'Maximum 125 preferences reached (UGC limit).',
 downloadPdf:'Download Preference List PDF',printPage:'Open print page',copyList:'Copy list',whatsappShare:'Share on WhatsApp',copied:'Copied ✓',
@@ -78,11 +79,11 @@ checkTitle:'உங்கள் விபரங்கள்',checkIntro:'உங�
 name:'மாணவர் பெயர் (விருப்பம்)',indexNo:'உயர்தரச் சுட்டெண் (விருப்பம்)',stream:'உயர்தரப் பிரிவு',district:'மாவட்டம் (உயர்தரம் எழுதிய இடம்)',
 zscore:'Z-புள்ளி',cgp:'பொது அறிவுப் பத்திரம் % (விருப்பம்)',olEng:'சா/த ஆங்கிலத் தரம் (விருப்பம்)',olMaths:'சா/த கணிதத் தரம் (விருப்பம்)',
 select:'— தெரிவு செய்க —',optional:'— விருப்பம் —',subjects:'உங்கள் 3 உயர்தரப் பாடங்கள்',subject:'பாடம்',grade:'தரம்',
-find:'என் பாடநெறிகளைக் கண்டறி',example:'எடுத்துக்காட்டை ஏற்று',clearSaved:'சேமித்த தரவை அழி',cleared:'இந்தச் சாதனத்தில் சேமித்த தரவு அழிக்கப்பட்டது.',
+find:'என் பாடநெறிகளைக் கண்டறி',
 errStream:'உங்கள் பிரிவைத் தெரிவு செய்யவும்.',errDistrict:'உங்கள் மாவட்டத்தைத் தெரிவு செய்யவும்.',errZ:'உங்கள் Z-புள்ளியை உள்ளிடவும்.',
 errSubjects:'தரங்களுடன் 3 வெவ்வேறு பாடங்களைத் தெரிவு செய்யவும்.',errCgp:'பொது அறிவுப் பத்திரம் % 0–100 இடையில் இருக்க வேண்டும்.',
 streams:{arts:'கலைப் பிரிவு',commerce:'வர்த்தகப் பிரிவு',biological:'உயிரியல் விஞ்ஞானப் பிரிவு',physical:'பௌதிக விஞ்ஞானப் பிரிவு',engineering_technology:'பொறியியல் தொழில்நுட்பப் பிரிவு',biosystems_technology:'உயிர்முறைமைத் தொழில்நுட்பப் பிரிவு'},
-coursesTitle:'நீங்கள் விண்ணப்பிக்கக்கூடிய பாடநெறிகள்',eligibleCount:'தகுதியான Uni-Code கள்',safe:'பாதுகாப்பானது',borderline:'எல்லையில்',dream:'கனவு',nqc:'NQC',
+coursesTitle:'நீங்கள் விண்ணப்பிக்கக்கூடிய பாடநெறிகள்',eligibleCount:'தகுதியான Uni-Code கள்',safe:'பாதுகாப்பானது',borderline:'எல்லையில்',dream:'உயர் இலக்கு',nqc:'NQC',
 aptitudeCount:'திறன் பரீட்சை தேவை',cutoff:'2025/2026 வெட்டுப்புள்ளி',yourZ:'உங்கள் Z-புள்ளி',difference:'வித்தியாசம்',intake:'உத்தேச அனுமதி எண்ணிக்கை',
 add:'என் பட்டியலில் சேர்',added:'சேர்க்கப்பட்டது ✓',details:'விபரங்கள்',hideDetails:'விபரங்களை மறை',
 eligible:'தகுதியானது',eligibleApt:'தகுதியானது — திறன் பரீட்சை தேவை',checkCond:'நிபந்தனையைச் சரிபார்க்கவும்',notEligible:'தகுதியில்லை',
@@ -102,10 +103,10 @@ aboveCutoff:'வெட்டுப்புள்ளிக்கு மேல்
 listTitle:'என் விருப்பப் பட்டியல்',listIntro:'ப.மா.ஆ. உங்கள் விருப்பங்களை இந்த வரிசையில் முயற்சிக்கும். உண்மையாக விரும்பும் பாடநெறியை முதலில் வைக்கவும். அதிகபட்சம் 125 விருப்பங்கள்.',
 listCount:'விருப்பங்கள்',listEmpty:'உங்கள் பட்டியல் காலியாக உள்ளது. பாடநெறிகள் பக்கத்திலிருந்து சேர்க்கவும்.',
 moveUp:'மேலே நகர்த்து',moveDown:'கீழே நகர்த்து',remove:'நீக்கு',clearAll:'அனைத்தையும் அழி',confirmClear:'உங்கள் முழு விருப்பப் பட்டியலையும் அழிக்கவா?',
-autoArrange:'தானாக வரிசைப்படுத்து: கனவு → எல்லையில் → பாதுகாப்பானது',
+autoArrange:'தானாக வரிசைப்படுத்து: உயர் இலக்கு → எல்லையில் → பாதுகாப்பானது',
 autoNote:'ஒவ்வொரு குழுவினுள்ளும் உங்கள் வரிசை அப்படியே இருக்கும். நினைவில் கொள்ளவும்: உண்மையான விருப்ப வரிசையே முக்கியம் — நீங்கள் கொடுக்கும் வரிசையிலேயே தெரிவு நடக்கும்.',
 warnNoSafe:'எச்சரிக்கை: உங்கள் பட்டியலில் பாதுகாப்பான பாடநெறி இல்லை. பின்னணியாகச் சில பாதுகாப்பான பாடநெறிகளைச் சேர்க்கவும்.',
-warnOnlyDream:'எச்சரிக்கை: உங்கள் பட்டியலில் கனவுப் பாடநெறிகள் மட்டுமே உள்ளன. எல்லையில் மற்றும் பாதுகாப்பான பாடநெறிகளையும் சேர்க்கவும்.',
+warnOnlyHighTarget:'எச்சரிக்கை: உங்கள் பட்டியலில் உயர் இலக்குப் பாடநெறிகள் மட்டுமே உள்ளன. எல்லையில் மற்றும் பாதுகாப்பான பாடநெறிகளையும் சேர்க்கவும்.',
 warnAptitude:'உங்கள் பட்டியலில் சில பாடநெறிகளுக்குத் திறன் / செய்முறைப் பரீட்சை தேவை. அந்தப் பரீட்சைக்கு விண்ணப்பித்துச் சித்தியடைய வேண்டும்.',
 maxReached:'அதிகபட்சம் 125 விருப்பங்கள் நிறைந்துவிட்டன (ப.மா.ஆ. வரம்பு).',
 downloadPdf:'விருப்பப் பட்டியல் PDF ஐப் பதிவிறக்கு',printPage:'அச்சுப் பக்கத்தைத் திற',copyList:'பட்டியலை நகலெடு',whatsappShare:'WhatsApp இல் பகிர்',copied:'நகலெடுக்கப்பட்டது ✓',
@@ -140,11 +141,11 @@ checkTitle:'ඔබේ විස්තර',checkIntro:'ඔබේ උසස් ප
 name:'ශිෂ්‍ය නම (අත්‍යවශ්‍ය නොවේ)',indexNo:'උසස් පෙළ විභාග අංකය (අත්‍යවශ්‍ය නොවේ)',stream:'උසස් පෙළ ධාරාව',district:'දිස්ත්‍රික්කය (උසස් පෙළ ලියූ ස්ථානය)',
 zscore:'Z-ලකුණ',cgp:'සාමාන්‍ය දැනුම % (අත්‍යවශ්‍ය නොවේ)',olEng:'සා/පෙළ ඉංග්‍රීසි සාමාර්ථය (අත්‍යවශ්‍ය නොවේ)',olMaths:'සා/පෙළ ගණිත සාමාර්ථය (අත්‍යවශ්‍ය නොවේ)',
 select:'— තෝරන්න —',optional:'— අත්‍යවශ්‍ය නොවේ —',subjects:'ඔබේ උසස් පෙළ විෂයන් 3',subject:'විෂය',grade:'සාමාර්ථය',
-find:'මගේ පාඨමාලා සොයන්න',example:'උදාහරණය පූරණය කරන්න',clearSaved:'සුරැකි දත්ත මකන්න',cleared:'මෙම උපාංගයේ සුරැකි දත්ත මැකුණි.',
+find:'මගේ පාඨමාලා සොයන්න',
 errStream:'කරුණාකර ඔබේ ධාරාව තෝරන්න.',errDistrict:'කරුණාකර ඔබේ දිස්ත්‍රික්කය තෝරන්න.',errZ:'කරුණාකර ඔබේ Z-ලකුණ ඇතුළත් කරන්න.',
 errSubjects:'සාමාර්ථ සමඟ වෙනස් විෂයන් 3ක් තෝරන්න.',errCgp:'සාමාන්‍ය දැනුම % 0–100 අතර විය යුතුය.',
 streams:{arts:'කලා ධාරාව',commerce:'වාණිජ ධාරාව',biological:'ජීව විද්‍යා ධාරාව',physical:'භෞතික විද්‍යා ධාරාව',engineering_technology:'ඉංජිනේරු තාක්ෂණ ධාරාව',biosystems_technology:'ජෛව පද්ධති තාක්ෂණ ධාරාව'},
-coursesTitle:'ඔබට අයදුම් කළ හැකි පාඨමාලා',eligibleCount:'සුදුසු Uni-Code',safe:'ආරක්ෂිතයි',borderline:'ආසන්නයි',dream:'සිහිනයි',nqc:'NQC',
+coursesTitle:'ඔබට අයදුම් කළ හැකි පාඨමාලා',eligibleCount:'සුදුසු Uni-Code',safe:'ආරක්ෂිතයි',borderline:'ආසන්නයි',dream:'ඉහළ ඉලක්කය',nqc:'NQC',
 aptitudeCount:'යෝග්‍යතා පරීක්ෂණය අවශ්‍යයි',cutoff:'2025/2026 කඩඉම් ලකුණ',yourZ:'ඔබේ Z-ලකුණ',difference:'වෙනස',intake:'යෝජිත බඳවා ගැනීම',
 add:'මගේ ලැයිස්තුවට එක් කරන්න',added:'එක් කළා ✓',details:'විස්තර',hideDetails:'විස්තර සඟවන්න',
 eligible:'සුදුසුයි',eligibleApt:'සුදුසුයි — යෝග්‍යතා පරීක්ෂණය අවශ්‍යයි',checkCond:'කොන්දේසිය පරීක්ෂා කරන්න',notEligible:'සුදුසු නැත',
@@ -164,10 +165,10 @@ aboveCutoff:'කඩඉමට ඉහළින්',belowCutoff:'කඩඉමට �
 listTitle:'මගේ කැමැත්ත ලැයිස්තුව',listIntro:'වි.ප්‍ර.කො. ඔබේ කැමැත්ත මෙම පිළිවෙළට උත්සාහ කරයි. සැබවින්ම අවශ්‍ය පාඨමාලාව මුලින් තබන්න. උපරිම කැමැත්ත 125කි.',
 listCount:'කැමැත්ත',listEmpty:'ඔබේ ලැයිස්තුව හිස්ය. පාඨමාලා පිටුවෙන් එක් කරන්න.',
 moveUp:'ඉහළට ගෙන යන්න',moveDown:'පහළට ගෙන යන්න',remove:'ඉවත් කරන්න',clearAll:'සියල්ල මකන්න',confirmClear:'ඔබේ සම්පූර්ණ කැමැත්ත ලැයිස්තුව මකන්නද?',
-autoArrange:'ස්වයංක්‍රීයව සකසන්න: සිහිනය → ආසන්න → ආරක්ෂිත',
+autoArrange:'ස්වයංක්‍රීයව සකසන්න: ඉහළ ඉලක්කය → ආසන්න → ආරක්ෂිත',
 autoNote:'එක් එක් කාණ්ඩය තුළ ඔබේ පිළිවෙළ එලෙසම පවතී. මතක තබා ගන්න: සැබෑ කැමැත්ත පිළිවෙළයි වැදගත්ම — ඔබ දෙන පිළිවෙළටම තේරීම සිදු වේ.',
 warnNoSafe:'අවවාදයයි: ඔබේ ලැයිස්තුවේ ආරක්ෂිත පාඨමාලාවක් නැත. උපස්ථ ලෙස ආරක්ෂිත පාඨමාලා කිහිපයක් එක් කරන්න.',
-warnOnlyDream:'අවවාදයයි: ඔබේ ලැයිස්තුවේ ඇත්තේ සිහින පාඨමාලා පමණි. ආසන්න සහ ආරක්ෂිත පාඨමාලාද එක් කරන්න.',
+warnOnlyHighTarget:'අවවාදයයි: ඔබේ ලැයිස්තුවේ ඇත්තේ ඉහළ ඉලක්ක පාඨමාලා පමණි. ආසන්න සහ ආරක්ෂිත පාඨමාලාද එක් කරන්න.',
 warnAptitude:'ඔබේ ලැයිස්තුවේ සමහර පාඨමාලාවලට යෝග්‍යතා / ප්‍රායෝගික පරීක්ෂණයක් අවශ්‍යයි. එම පරීක්ෂණයට අයදුම් කර සමත් විය යුතුය.',
 maxReached:'උපරිම කැමැත්ත 125 සම්පූර්ණයි (වි.ප්‍ර.කො. සීමාව).',
 downloadPdf:'කැමැත්ත ලැයිස්තු PDF බාගන්න',printPage:'මුද්‍රණ පිටුව විවෘත කරන්න',copyList:'ලැයිස්තුව පිටපත් කරන්න',whatsappShare:'WhatsApp හරහා බෙදා ගන්න',copied:'පිටපත් කළා ✓',
@@ -194,20 +195,138 @@ pdfTitle:'UGC University Admission — My Preference List',pref:'Preference',cou
 };
 
 Object.assign(I18N.en,{welcomeBack:'Welcome back! Your saved details and preference list were loaded.',
-downloadImage:'Download summary image',shareImage:'Share summary image',
-summaryTitle:'My UGC course summary',topSafe:'Top Safe courses',
-noSafeYet:'No Safe course yet — check Borderline courses and add Safe backups.',
-imageShared:'Summary image ready ✓'});
+g12t:'Safe, Borderline and High Target',g12:'Safe: your Z-score is at least 0.05 above last year’s cutoff. Borderline: your Z-score is within 0.05 of the cutoff. High Target: your Z-score is more than 0.05 below the cutoff — harder, but still worth applying if you are eligible, because cutoffs change every year. NQC: there was no cutoff last year.',
+compare:'Compare',compareOn:'In compare ✓',compareTitle:'Compare courses',compareView:'View compare',compareClear:'Clear compare',compareClose:'Close',
+compareMax:'You can compare up to 3 courses. Remove one first.',compareBarText:'{count} of 3 courses selected to compare',
+compareEmpty:'Tap Compare on course cards to select up to 3 courses.',status:'Eligibility',
+aptitudeYes:'Yes — aptitude / practical test',aptitudeNo:'No',
+whyNot:'Why not eligible?',whyCheck:'Condition to check',hideWhy:'Hide reasons',
+reasonStreamExact:'Required stream: {required}. Your stream: {yours}.',
+reasonMissingSubject:'Required subject missing: {subject} (at least {grade}).',
+reasonGradeLow:'{subject}: required at least {required}, your grade is {yours}.',
+reasonAnyOf:'You need {count} subject(s) with at least {grade} from: {subjects}. You have {have}.',
+reasonPatternExact:'Grade pattern required: {pattern}. Your grades: {grades}.',
+reasonMinPass:'At least S grades in 3 subjects are needed. Your grades: {grades}.',
+reasonSubjectCombo:'Your subjects cannot cover all the required subjects and groups at the required grades at the same time.',
+reasonSpecialCombo:'Your subject combination does not match an allowed combination for this course. Allowed: {combos}. Your subjects: {yours}.',
+reasonSpecialBasket:'You need at least one Basket 01 subject, or at least two language subjects, with at least S in all 3 subjects. Check the basket rules in the handbook.',
+reasonSpecial107:'Allowed: Biological/Physical Science stream with S in 3 of {science}; or Commerce stream with at least 2 of {commerce} — with at least S in all 3 subjects.',
+reasonSpecial064:'Allowed: {bio} and {chem} with the third subject from {subjects}; or {maths} with {chem} or {phys} — with at least S in all 3 subjects.',
+reasonCheckGeneric:'Your stream and subjects pass the first check, but this course has a special condition. Confirm the handbook requirement below before applying.',
+reasonOlGrade:'O/L {subject}: required at least {required}, your grade is {yours}.',
+reasonOlUnknown:'O/L {subject}: at least {required} is required. Enter your O/L grade on the Check page and confirm it.',
+reasonOlCheck:'Check the O/L requirement for this course in the handbook requirement below.',
+olEnglishName:'English',olMathsName:'Mathematics',
+directTitle:'Add by Uni-Code',directLabel:'Uni-Code',directPlaceholder:'e.g. 001A',directAdd:'Add',
+directEmpty:'Enter a Uni-Code first.',directNotFound:'Uni-Code {code} was not found. Check the code and try again.',
+directDuplicate:'{code} is already in your list.',directNeedProfile:'Fill in your details on the Check page first, then add by Uni-Code.',
+directWarnNotEligible:'{code} — {course}: based on your details, you are not eligible for this course.',
+directWarnCheck:'{code} — {course}: this course has a condition to check before you apply.',
+directAddAnyway:'Add anyway',directCancel:'Cancel',directAdded:'{code} added to your list ✓',
+aptCheckTitle:'Aptitude test checklist',aptDate:'Test date',aptDateTba:'Date to be announced',aptNote:'Note',
+aptUniCodes:'Uni-Codes in your list',aptNoneList:'No course in your list needs an aptitude test.',
+aptGuideGeneral:'Some courses need an aptitude / practical test. When you add such a course to My List, it will appear in this checklist with its test date when announced. Apply for the test on time and check the handbook page.',
+deadlineTitle:'Application deadline',deadlineOn:'Deadline: {date}',deadlineDays:'{days} days left',
+deadlineOneDay:'1 day left',deadlineToday:'Last day — the deadline is today',deadlineExpired:'The deadline has passed',
+guidanceTitle:'Request guidance',guidanceIntro:'Ask your teacher to guide you on your course choices. Your WhatsApp number is sent with your request.',
+guidanceNoteLabel:'Note for your teacher (optional)',guidancePlaceholder:'Write your question for your teacher…',
+guidanceSend:'Request guidance',guidanceSending:'Sending…',
+guidanceSent:'Guidance request sent ✓ Your teacher can contact you on WhatsApp.',
+guidanceSavedDevice:'Saved on this device. Your teacher has not received it yet — it will be sent when the system is connected.'});
 Object.assign(I18N.ta,{welcomeBack:'மீண்டும் வரவேற்கிறோம்! உங்கள் சேமித்த விபரங்களும் விருப்பப் பட்டியலும் ஏற்றப்பட்டன.',
-downloadImage:'சுருக்கப் படத்தைப் பதிவிறக்கு',shareImage:'சுருக்கப் படத்தைப் பகிர்',
-summaryTitle:'என் ப.மா.ஆ. பாடநெறிச் சுருக்கம்',topSafe:'முன்னணி பாதுகாப்பான பாடநெறிகள்',
-noSafeYet:'இன்னும் பாதுகாப்பான பாடநெறி இல்லை — எல்லையில் உள்ள பாடநெறிகளைச் சரிபார்த்து பாதுகாப்பானவற்றைச் சேர்க்கவும்.',
-imageShared:'சுருக்கப் படம் தயார் ✓'});
+g12t:'பாதுகாப்பானது, எல்லையில், உயர் இலக்கு',g12:'பாதுகாப்பானது: உங்கள் Z-புள்ளி கடந்த ஆண்டு வெட்டுப்புள்ளியைவிடக் குறைந்தது 0.05 அதிகம். எல்லையில்: உங்கள் Z-புள்ளி வெட்டுப்புள்ளியிலிருந்து 0.05 இற்குள் உள்ளது. உயர் இலக்கு: உங்கள் Z-புள்ளி வெட்டுப்புள்ளியைவிட 0.05 இற்கு மேல் குறைவு — கடினம்; ஆனால் தகுதி இருந்தால் விண்ணப்பிப்பது நல்லது, ஏனெனில் வெட்டுப்புள்ளிகள் ஒவ்வோர் ஆண்டும் மாறும். NQC: கடந்த ஆண்டு வெட்டுப்புள்ளி இல்லை.',
+compare:'ஒப்பிடு',compareOn:'ஒப்பீட்டில் உள்ளது ✓',compareTitle:'பாடநெறிகளை ஒப்பிடு',compareView:'ஒப்பீட்டைப் பார்',compareClear:'ஒப்பீட்டை அழி',compareClose:'மூடு',
+compareMax:'அதிகபட்சம் 3 பாடநெறிகளை ஒப்பிடலாம். முதலில் ஒன்றை நீக்கவும்.',compareBarText:'ஒப்பிட 3 இல் {count} பாடநெறிகள் தெரிவு செய்யப்பட்டன',
+compareEmpty:'அதிகபட்சம் 3 பாடநெறிகளைத் தெரிவு செய்ய பாடநெறி அட்டைகளில் ஒப்பிடு என்பதை அழுத்தவும்.',status:'தகுதி நிலை',
+aptitudeYes:'ஆம் — திறன் / செய்முறைப் பரீட்சை',aptitudeNo:'இல்லை',
+whyNot:'ஏன் தகுதியில்லை?',whyCheck:'சரிபார்க்க வேண்டிய நிபந்தனை',hideWhy:'காரணங்களை மறை',
+reasonStreamExact:'தேவையான பிரிவு: {required}. உங்கள் பிரிவு: {yours}.',
+reasonMissingSubject:'தேவையான பாடம் இல்லை: {subject} (குறைந்தது {grade}).',
+reasonGradeLow:'{subject}: குறைந்தது {required} தேவை; உங்கள் தரம் {yours}.',
+reasonAnyOf:'பின்வருவனவற்றிலிருந்து குறைந்தது {grade} தரத்துடன் {count} பாடம்/பாடங்கள் தேவை: {subjects}. உங்களிடம் {have} உள்ளது.',
+reasonPatternExact:'தேவையான தர முறை: {pattern}. உங்கள் தரங்கள்: {grades}.',
+reasonMinPass:'3 பாடங்களில் குறைந்தது S தரங்கள் தேவை. உங்கள் தரங்கள்: {grades}.',
+reasonSubjectCombo:'தேவையான அனைத்துப் பாடங்களையும் குழுக்களையும் தேவையான தரங்களில் ஒரே நேரத்தில் உங்கள் பாடங்களால் நிறைவு செய்ய முடியாது.',
+reasonSpecialCombo:'உங்கள் பாடச் சேர்க்கை இந்தப் பாடநெறிக்கு அனுமதிக்கப்பட்ட சேர்க்கையுடன் பொருந்தவில்லை. அனுமதிக்கப்பட்டவை: {combos}. உங்கள் பாடங்கள்: {yours}.',
+reasonSpecialBasket:'குறைந்தது ஒரு Basket 01 பாடம் அல்லது குறைந்தது இரண்டு மொழிப் பாடங்கள், 3 பாடங்களிலும் குறைந்தது S தரத்துடன் தேவை. கைநூலில் basket விதிகளைச் சரிபார்க்கவும்.',
+reasonSpecial107:'அனுமதிக்கப்பட்டவை: உயிரியல்/பௌதிக விஞ்ஞானப் பிரிவில் {science} ஆகியவற்றில் 3 பாடங்களில் S; அல்லது வர்த்தகப் பிரிவில் {commerce} ஆகியவற்றில் குறைந்தது 2 — 3 பாடங்களிலும் குறைந்தது S தரத்துடன்.',
+reasonSpecial064:'அனுமதிக்கப்பட்டவை: {bio} மற்றும் {chem} உடன் மூன்றாவது பாடம் {subjects} ஆகியவற்றிலிருந்து; அல்லது {maths} உடன் {chem} அல்லது {phys} — 3 பாடங்களிலும் குறைந்தது S தரத்துடன்.',
+reasonCheckGeneric:'உங்கள் பிரிவும் பாடங்களும் முதல் சரிபார்ப்பில் தேறுகின்றன; ஆனால் இந்தப் பாடநெறிக்குச் சிறப்பு நிபந்தனை உள்ளது. விண்ணப்பிக்கும் முன் கீழே உள்ள கைநூல் தேவையை உறுதிப்படுத்தவும்.',
+reasonOlGrade:'சா/த {subject}: குறைந்தது {required} தேவை; உங்கள் தரம் {yours}.',
+reasonOlUnknown:'சா/த {subject}: குறைந்தது {required} தேவை. சரிபார் பக்கத்தில் உங்கள் சா/த தரத்தை உள்ளிட்டு உறுதிப்படுத்தவும்.',
+reasonOlCheck:'இந்தப் பாடநெறிக்கான சா/த தேவையைக் கீழே உள்ள கைநூல் தேவையில் சரிபார்க்கவும்.',
+olEnglishName:'ஆங்கிலம்',olMathsName:'கணிதம்',
+directTitle:'Uni-Code மூலம் சேர்',directLabel:'Uni-Code',directPlaceholder:'எ.கா. 001A',directAdd:'சேர்',
+directEmpty:'முதலில் Uni-Code ஐ உள்ளிடவும்.',directNotFound:'Uni-Code {code} காணப்படவில்லை. குறியீட்டைச் சரிபார்த்து மீண்டும் முயற்சிக்கவும்.',
+directDuplicate:'{code} ஏற்கனவே உங்கள் பட்டியலில் உள்ளது.',directNeedProfile:'முதலில் சரிபார் பக்கத்தில் உங்கள் விபரங்களை நிரப்பவும்; பின்னர் Uni-Code மூலம் சேர்க்கவும்.',
+directWarnNotEligible:'{code} — {course}: உங்கள் விபரங்களின்படி, இந்தப் பாடநெறிக்கு நீங்கள் தகுதி பெறவில்லை.',
+directWarnCheck:'{code} — {course}: விண்ணப்பிக்கும் முன் இந்தப் பாடநெறியில் சரிபார்க்க வேண்டிய நிபந்தனை உள்ளது.',
+directAddAnyway:'எப்படியும் சேர்',directCancel:'இரத்து செய்',directAdded:'{code} உங்கள் பட்டியலில் சேர்க்கப்பட்டது ✓',
+aptCheckTitle:'திறன் பரீட்சைச் சரிபார்ப்புப் பட்டியல்',aptDate:'பரீட்சைத் திகதி',aptDateTba:'திகதி அறிவிக்கப்படும்',aptNote:'குறிப்பு',
+aptUniCodes:'உங்கள் பட்டியலில் உள்ள Uni-Code கள்',aptNoneList:'உங்கள் பட்டியலில் உள்ள எந்தப் பாடநெறிக்கும் திறன் பரீட்சை தேவையில்லை.',
+aptGuideGeneral:'சில பாடநெறிகளுக்குத் திறன் / செய்முறைப் பரீட்சை தேவை. அத்தகைய பாடநெறியை என் பட்டியலில் சேர்த்தால், அது இந்தச் சரிபார்ப்புப் பட்டியலில் அறிவிக்கப்படும் போது பரீட்சைத் திகதியுடன் தோன்றும். உரிய நேரத்தில் பரீட்சைக்கு விண்ணப்பித்துக் கைநூல் பக்கத்தைச் சரிபார்க்கவும்.',
+deadlineTitle:'விண்ணப்ப இறுதித் திகதி',deadlineOn:'இறுதித் திகதி: {date}',deadlineDays:'{days} நாட்கள் மீதமுள்ளன',
+deadlineOneDay:'1 நாள் மீதமுள்ளது',deadlineToday:'இறுதி நாள் — இன்றே இறுதித் திகதி',deadlineExpired:'இறுதித் திகதி கடந்துவிட்டது',
+guidanceTitle:'வழிகாட்டலைக் கோரவும்',guidanceIntro:'உங்கள் பாடநெறித் தெரிவுகளில் வழிகாட்டுமாறு உங்கள் ஆசிரியரிடம் கேளுங்கள். உங்கள் WhatsApp எண் உங்கள் கோரிக்கையுடன் அனுப்பப்படும்.',
+guidanceNoteLabel:'உங்கள் ஆசிரியருக்கான குறிப்பு (விருப்பம்)',guidancePlaceholder:'உங்கள் ஆசிரியருக்கான கேள்வியை எழுதவும்…',
+guidanceSend:'வழிகாட்டலைக் கோரவும்',guidanceSending:'அனுப்புகிறது…',
+guidanceSent:'வழிகாட்டல் கோரிக்கை அனுப்பப்பட்டது ✓ உங்கள் ஆசிரியர் WhatsApp இல் உங்களைத் தொடர்பு கொள்ள முடியும்.',
+guidanceSavedDevice:'இந்தச் சாதனத்தில் சேமிக்கப்பட்டது. உங்கள் ஆசிரியருக்கு இன்னும் கிடைக்கவில்லை — முறைமை இணைக்கப்படும் போது அனுப்பப்படும்.'});
 Object.assign(I18N.si,{welcomeBack:'නැවත සාදරයෙන් පිළිගනිමු! ඔබේ සුරැකි විස්තර සහ කැමැත්ත ලැයිස්තුව පූරණය විය.',
-downloadImage:'සාරාංශ රූපය බාගන්න',shareImage:'සාරාංශ රූපය බෙදා ගන්න',
-summaryTitle:'මගේ වි.ප්‍ර.කො. පාඨමාලා සාරාංශය',topSafe:'ප්‍රධාන ආරක්ෂිත පාඨමාලා',
-noSafeYet:'තවම ආරක්ෂිත පාඨමාලාවක් නැත — ආසන්න පාඨමාලා පරීක්ෂා කර ආරක්ෂිත ඒවා එක් කරන්න.',
-imageShared:'සාරාංශ රූපය සූදානම් ✓'});
+g12t:'ආරක්ෂිතයි, ආසන්නයි සහ ඉහළ ඉලක්කය',g12:'ආරක්ෂිතයි: ඔබේ Z-ලකුණ පසුගිය වසරේ කඩඉම් ලකුණට වඩා අවම වශයෙන් 0.05ක් වැඩිය. ආසන්නයි: ඔබේ Z-ලකුණ කඩඉම් ලකුණේ සිට 0.05ක් ඇතුළතය. ඉහළ ඉලක්කය: ඔබේ Z-ලකුණ කඩඉම් ලකුණට වඩා 0.05කට වඩා අඩුය — අපහසුය; නමුත් ඔබ සුදුසු නම් අයදුම් කිරීම වටී, මන්ද කඩඉම් ලකුණු සෑම වසරකම වෙනස් වේ. NQC: පසුගිය වසරේ කඩඉම් ලකුණක් නොතිබුණි.',
+compare:'සසඳන්න',compareOn:'සැසඳීමේ ඇත ✓',compareTitle:'පාඨමාලා සසඳන්න',compareView:'සැසඳීම බලන්න',compareClear:'සැසඳීම මකන්න',compareClose:'වසන්න',
+compareMax:'උපරිම පාඨමාලා 3ක් සැසඳිය හැක. පළමුව එකක් ඉවත් කරන්න.',compareBarText:'සැසඳීමට පාඨමාලා 3න් {count}ක් තෝරා ඇත',
+compareEmpty:'උපරිම පාඨමාලා 3ක් තේරීමට පාඨමාලා කාඩ්පත්වල සසඳන්න ඔබන්න.',status:'සුදුසුකම් තත්ත්වය',
+aptitudeYes:'ඔව් — යෝග්‍යතා / ප්‍රායෝගික පරීක්ෂණය',aptitudeNo:'නැත',
+whyNot:'සුදුසු නොවන්නේ ඇයි?',whyCheck:'පරීක්ෂා කළ යුතු කොන්දේසිය',hideWhy:'හේතු සඟවන්න',
+reasonStreamExact:'අවශ්‍ය ධාරාව: {required}. ඔබේ ධාරාව: {yours}.',
+reasonMissingSubject:'අවශ්‍ය විෂය නැත: {subject} (අවම {grade}).',
+reasonGradeLow:'{subject}: අවම {required} අවශ්‍යයි; ඔබේ සාමාර්ථය {yours}.',
+reasonAnyOf:'පහත ඒවායින් අවම {grade} සාමාර්ථය සහිත විෂය/විෂයන් {count}ක් අවශ්‍යයි: {subjects}. ඔබට ඇත්තේ {have}කි.',
+reasonPatternExact:'අවශ්‍ය සාමාර්ථ රටාව: {pattern}. ඔබේ සාමාර්ථ: {grades}.',
+reasonMinPass:'විෂයන් 3කින් අවම S සාමාර්ථ අවශ්‍යයි. ඔබේ සාමාර්ථ: {grades}.',
+reasonSubjectCombo:'අවශ්‍ය සියලු විෂයන් සහ කාණ්ඩ අවශ්‍ය සාමාර්ථවලින් එකවර ඔබේ විෂයන්ගෙන් සපුරාලිය නොහැක.',
+reasonSpecialCombo:'ඔබේ විෂය සංයෝජනය මෙම පාඨමාලාවට අවසර ලත් සංයෝජනයකට නොගැලපේ. අවසර ලත් ඒවා: {combos}. ඔබේ විෂයන්: {yours}.',
+reasonSpecialBasket:'අවම වශයෙන් එක් Basket 01 විෂයක් හෝ අවම වශයෙන් භාෂා විෂයන් දෙකක්, විෂයන් 3ම අවම S සාමාර්ථය සහිතව අවශ්‍යයි. අත්පොතේ basket නීති පරීක්ෂා කරන්න.',
+reasonSpecial107:'අවසර ලත් ඒවා: ජීව/භෞතික විද්‍යා ධාරාවේ {science} යන ඒවායින් විෂයන් 3ක S; නැතහොත් වාණිජ ධාරාවේ {commerce} යන ඒවායින් අවම 2ක් — විෂයන් 3ම අවම S සාමාර්ථය සහිතව.',
+reasonSpecial064:'අවසර ලත් ඒවා: {bio} සහ {chem} සමඟ තුන්වන විෂය {subjects} යන ඒවායින්; නැතහොත් {maths} සමඟ {chem} හෝ {phys} — විෂයන් 3ම අවම S සාමාර්ථය සහිතව.',
+reasonCheckGeneric:'ඔබේ ධාරාව සහ විෂයන් පළමු පරීක්ෂාව සමත් වේ; නමුත් මෙම පාඨමාලාවට විශේෂ කොන්දේසියක් ඇත. අයදුම් කිරීමට පෙර පහත අත්පොත අවශ්‍යතාව තහවුරු කරන්න.',
+reasonOlGrade:'සා/පෙළ {subject}: අවම {required} අවශ්‍යයි; ඔබේ සාමාර්ථය {yours}.',
+reasonOlUnknown:'සා/පෙළ {subject}: අවම {required} අවශ්‍යයි. පරීක්ෂා කරන්න පිටුවේ ඔබේ සා/පෙළ සාමාර්ථය ඇතුළත් කර තහවුරු කරන්න.',
+reasonOlCheck:'මෙම පාඨමාලාව සඳහා සා/පෙළ අවශ්‍යතාව පහත අත්පොත අවශ්‍යතාවෙන් පරීක්ෂා කරන්න.',
+olEnglishName:'ඉංග්‍රීසි',olMathsName:'ගණිතය',
+directTitle:'Uni-Code එකෙන් එක් කරන්න',directLabel:'Uni-Code',directPlaceholder:'උදා. 001A',directAdd:'එක් කරන්න',
+directEmpty:'පළමුව Uni-Code එකක් ඇතුළත් කරන්න.',directNotFound:'Uni-Code {code} හමු නොවීය. කේතය පරීක්ෂා කර නැවත උත්සාහ කරන්න.',
+directDuplicate:'{code} දැනටමත් ඔබේ ලැයිස්තුවේ ඇත.',directNeedProfile:'පළමුව පරීක්ෂා කරන්න පිටුවේ ඔබේ විස්තර පුරවන්න; ඉන්පසු Uni-Code එකෙන් එක් කරන්න.',
+directWarnNotEligible:'{code} — {course}: ඔබේ විස්තර අනුව, ඔබ මෙම පාඨමාලාවට සුදුසු නැත.',
+directWarnCheck:'{code} — {course}: අයදුම් කිරීමට පෙර මෙම පාඨමාලාවේ පරීක්ෂා කළ යුතු කොන්දේසියක් ඇත.',
+directAddAnyway:'කෙසේ හෝ එක් කරන්න',directCancel:'අවලංගු කරන්න',directAdded:'{code} ඔබේ ලැයිස්තුවට එක් කළා ✓',
+aptCheckTitle:'යෝග්‍යතා පරීක්ෂණ පරීක්ෂා ලැයිස්තුව',aptDate:'පරීක්ෂණ දිනය',aptDateTba:'දිනය නිවේදනය කෙරේ',aptNote:'සටහන',
+aptUniCodes:'ඔබේ ලැයිස්තුවේ Uni-Code',aptNoneList:'ඔබේ ලැයිස්තුවේ කිසිදු පාඨමාලාවකට යෝග්‍යතා පරීක්ෂණයක් අවශ්‍ය නැත.',
+aptGuideGeneral:'සමහර පාඨමාලාවලට යෝග්‍යතා / ප්‍රායෝගික පරීක්ෂණයක් අවශ්‍යයි. එවැනි පාඨමාලාවක් මගේ ලැයිස්තුවට එක් කළ විට, නිවේදනය කළ පසු එහි පරීක්ෂණ දිනය සමඟ එය මෙම පරීක්ෂා ලැයිස්තුවේ පෙන්වයි. නියමිත වේලාවට පරීක්ෂණයට අයදුම් කර අත්පොත පිටුව පරීක්ෂා කරන්න.',
+deadlineTitle:'අයදුම්පත් අවසන් දිනය',deadlineOn:'අවසන් දිනය: {date}',deadlineDays:'දින {days}ක් ඉතිරියි',
+deadlineOneDay:'දින 1ක් ඉතිරියි',deadlineToday:'අවසන් දිනය — අදයි අවසන් දිනය',deadlineExpired:'අවසන් දිනය පසු වී ඇත',
+guidanceTitle:'මඟ පෙන්වීම ඉල්ලන්න',guidanceIntro:'ඔබේ පාඨමාලා තේරීම් පිළිබඳව මඟ පෙන්වන ලෙස ඔබේ ගුරුතුමාගෙන් ඉල්ලන්න. ඔබේ WhatsApp අංකය ඔබේ ඉල්ලීම සමඟ යවනු ලැබේ.',
+guidanceNoteLabel:'ඔබේ ගුරුතුමාට සටහන (අත්‍යවශ්‍ය නොවේ)',guidancePlaceholder:'ඔබේ ගුරුතුමාට ඔබේ ප්‍රශ්නය ලියන්න…',
+guidanceSend:'මඟ පෙන්වීම ඉල්ලන්න',guidanceSending:'යවමින්…',
+guidanceSent:'මඟ පෙන්වීමේ ඉල්ලීම යැව්වා ✓ ඔබේ ගුරුතුමාට WhatsApp හරහා ඔබව සම්බන්ධ කර ගත හැක.',
+guidanceSavedDevice:'මෙම උපාංගයේ සුරැකුණි. ඔබේ ගුරුතුමාට තවම ලැබී නැත — පද්ධතිය සම්බන්ධ වූ විට යවනු ලැබේ.'});
+/* v1.4: 5-year minimum Z-score trend in course details */
+Object.assign(I18N.en,{trendTitle:'5-year minimum Z-score',trendDistrict:'District: {district}',
+trendYear:'Year',trendCutoff:'Cutoff',trendChange:'Change',trendSourcePage:'Source page',
+trendYourZ:'Your Z-score',trendNotOffered:'Not in this year',
+trendUnavailable:'5-year data is not available for this course.',
+trendNote:'Past cutoffs are a guide only — they change every year. Source: UGC minimum Z-score tables.'});
+Object.assign(I18N.ta,{trendTitle:'5 ஆண்டு குறைந்தபட்ச Z-புள்ளி',trendDistrict:'மாவட்டம்: {district}',
+trendYear:'ஆண்டு',trendCutoff:'வெட்டுப்புள்ளி',trendChange:'மாற்றம்',trendSourcePage:'மூலப் பக்கம்',
+trendYourZ:'உங்கள் Z-புள்ளி',trendNotOffered:'இந்த ஆண்டில் இல்லை',
+trendUnavailable:'இந்தப் பாடநெறிக்கு 5 ஆண்டு தரவு கிடைக்கவில்லை.',
+trendNote:'கடந்த வெட்டுப்புள்ளிகள் வழிகாட்டி மட்டுமே — ஒவ்வோர் ஆண்டும் மாறும். மூலம்: ப.மா.ஆ. குறைந்தபட்ச Z-புள்ளி அட்டவணைகள்.'});
+Object.assign(I18N.si,{trendTitle:'වසර 5ක අවම Z-ලකුණ',trendDistrict:'දිස්ත්‍රික්කය: {district}',
+trendYear:'වසර',trendCutoff:'කඩඉම් ලකුණ',trendChange:'වෙනස',trendSourcePage:'මූලාශ්‍ර පිටුව',
+trendYourZ:'ඔබේ Z-ලකුණ',trendNotOffered:'මෙම වසරේ නැත',
+trendUnavailable:'මෙම පාඨමාලාව සඳහා වසර 5ක දත්ත නොමැත.',
+trendNote:'පසුගිය කඩඉම් ලකුණු මාර්ගෝපදේශයක් පමණි — සෑම වසරකම වෙනස් වේ. මූලාශ්‍රය: වි.ප්‍ර.කො. අවම Z-ලකුණු වගු.'});
 
 /* ---------- pure helpers (also used by node verification harness) ---------- */
 function normaliseWhatsApp(raw){
@@ -290,25 +409,176 @@ function specialRule(course,profile){
   return null; /* not a special-case course */
 }
 const SPECIAL_CODES=['019','021','056','064','065','092','107','109','111','112','128','129','130','135','142'];
-/* Returns {state:'eligible'|'check'|'no', reason:'stream'|'subject'|'pattern'|'special'|null} */
+/* Structured reason details (codes only; rendered trilingually in the UI).
+   Eligibility outcomes below are unchanged from v1.1. */
+function gradesLabel(subs){return subs.map(x=>x.subject+' '+x.grade).join(', ');}
+function structuredDetails(course,subs){
+  const details=[];
+  (course.required_subjects||[]).forEach(r=>{
+    const mine=subs.find(x=>x.subject===r.subject);
+    if(!mine)details.push({code:'missing_subject',subject:r.subject,minGrade:r.min_grade||'S'});
+    else if(gradeRank(mine.grade)<gradeRank(r.min_grade||'S'))
+      details.push({code:'grade_low',subject:r.subject,required:r.min_grade||'S',yours:mine.grade});
+  });
+  (course.any_of_groups||[]).forEach(g=>{
+    const have=subs.filter(x=>(g.subjects||[]).indexOf(x.subject)>=0&&
+      gradeRank(x.grade)>=gradeRank(g.min_grade||'S')).length;
+    if(have<(g.count||1))details.push({code:'any_of',subjects:(g.subjects||[]).slice(),
+      count:g.count||1,minGrade:g.min_grade||'S',have:have});
+  });
+  return details;
+}
+function specialDetails(course,profile,subs){
+  const names=subs.map(x=>x.subject);
+  const has=n=>names.indexOf(n)>=0;
+  const allS=subs.length===3&&subs.every(x=>gradeRank(x.grade)>=1);
+  const details=[];
+  const streamDetail=req=>{if(req.indexOf(profile.stream)<0)
+    details.push({code:'stream',required:req.slice(),yours:profile.stream});};
+  const code=course.code;
+  if(code==='019'||code==='112'||code==='128'){
+    const basket=names.some(n=>BASKET01.indexOf(n)>=0);
+    const langs=names.filter(n=>LANGUAGE_SUBJECTS.indexOf(n)>=0).length;
+    if(!basket&&langs<2)details.push({code:'special_basket'});
+  }else if(code==='021')streamDetail(['arts','commerce']);
+  else if(code==='129'||code==='130')streamDetail(['biological']);
+  else if(code==='111'||code==='142')streamDetail(['arts','biological','physical']);
+  else if(code==='109')streamDetail(['physical','commerce']);
+  else if(code==='092'){
+    if(profile.stream==='arts'){
+      if(!(has('Economics')||has('Geography')||has('Business Statistics')))
+        details.push({code:'any_of',subjects:['Economics','Geography','Business Statistics'],count:1,minGrade:'S',have:0});
+    }else streamDetail(['commerce','biological','physical','arts']);
+  }else if(code==='107')details.push({code:'special_107'});
+  else if(code==='056')details.push({code:'special_combo',yours:names.slice(),
+    combos:[['Chemistry','Combined Mathematics','Physics'],['Accounting','Business Studies','Economics']]});
+  else if(code==='064'||code==='065')details.push({code:'special_064',subjects:code==='064'
+    ?['Agricultural Science','Higher Mathematics','Mathematics','Combined Mathematics','Physics']
+    :['Higher Mathematics','Mathematics','Combined Mathematics','Physics']});
+  else if(code==='135')details.push({code:'special_combo',yours:names.slice(),
+    combos:[['Biology','Chemistry','Physics'],['Agricultural Science','Biology','Chemistry'],
+      ['Chemistry','Combined Mathematics','Physics']]});
+  if(!allS)details.push({code:'min_pass',grades:gradesLabel(subs)});
+  if(!details.length)details.push({code:'special'});
+  return details;
+}
+/* O/L details parsed only where the handbook text states a plain minimum
+   for English/Mathematics (alternatives with "or" are left as a check note). */
+function olDetails(course,profile){
+  const req=course&&course.ol_requirements;
+  if(!req)return [];
+  const found={};
+  const add=(subj,grade)=>{if(!found[subj]||gradeRank(grade)>gradeRank(found[subj]))found[subj]=grade;};
+  let m;
+  const re1=/(?:at least|minimum|credit pass \(|ordinary pass \()?([ABCS])\)?\s+(?:grades?\s+)?(?:in|for)\s+(English|Mathematics)/gi;
+  while((m=re1.exec(req))!==null){
+    /* skip a Mathematics minimum that has an A/L alternative after it */
+    const after=req.slice(m.index,m.index+140);
+    if(m[2]==='Mathematics'&&/or at least [ABCS] in Mathematics at/i.test(after))continue;
+    /* an A/L alternative ("S in Mathematics at A/L") is not an O/L minimum */
+    if(new RegExp('in '+m[2]+'(?: Language)?\\s+at\\s+(?:G\\.C\\.E\\.\\s*)?\\(?(?:A/L|Advanced)','i').test(after))continue;
+    add(m[2],m[1].toUpperCase());
+  }
+  const re2=/(?:at least|credit pass \(|ordinary pass \()?([ABCS])\)?\s+(?:grades?\s+)?(?:in|for)\s+(English|Mathematics)(?:\s+Language)?\s*(?:,|and)\s+(English|Mathematics|Science)/gi;
+  while((m=re2.exec(req))!==null){
+    add(m[2],m[1].toUpperCase());
+    if(m[3]==='English'||m[3]==='Mathematics')add(m[3],m[1].toUpperCase());
+  }
+  const re3=/(?:at least|credit pass \(|ordinary pass \()([ABCS])\)?[^;]{0,80}?,\s*(English|Mathematics)\s+and\s+(?:English|Mathematics|Science)/gi;
+  while((m=re3.exec(req))!==null)add(m[2],m[1].toUpperCase());
+  const details=Object.keys(found).map(subj=>{
+    const yours=subj==='English'?profile.olEnglish:profile.olMaths;
+    if(yours&&gradeRank(yours)<gradeRank(found[subj]))
+      return {code:'ol_grade',subject:subj,required:found[subj],yours:yours};
+    if(!yours)return {code:'ol_unknown',subject:subj,required:found[subj]};
+    return null;
+  }).filter(Boolean);
+  if(!Object.keys(found).length)details.push({code:'ol_check'});
+  return details;
+}
+/* Returns {state:'eligible'|'check'|'no', reason:..., details:[{code,...}]} */
 function evaluateCourse(course,profile){
   const subs=profile.subjects.filter(s=>s.subject&&s.grade);
   /* 022 Management Studies (TV): any subject combination (handbook),
      Commerce/Any cutoff pools — not gated to Commerce stream. */
   if(course.code==='022'){
-    return subs.length===3&&subs.every(s=>gradeRank(s.grade)>=1)
-      ?{state:'eligible',reason:null}:{state:'no',reason:'pattern'};
+    const ok=subs.length===3&&subs.every(s=>gradeRank(s.grade)>=1);
+    return ok?{state:'eligible',reason:null,details:[]}
+      :{state:'no',reason:'pattern',details:[{code:'min_pass',grades:gradesLabel(subs)}]};
   }
   if(SPECIAL_CODES.indexOf(course.code)>=0){
-    return specialRule(course,profile)?{state:'check',reason:null}:{state:'no',reason:'special'};
+    return specialRule(course,profile)
+      ?{state:'check',reason:null,details:[{code:'check_condition'}]}
+      :{state:'no',reason:'special',details:specialDetails(course,profile,subs)};
   }
+  const details=[];
+  let reason=null;
   if(course.stream_group&&course.stream_group!=='multi'&&profile.stream!==course.stream_group){
-    return {state:'no',reason:'stream'};
+    reason='stream';
+    details.push({code:'stream',required:[course.stream_group],yours:profile.stream});
   }
-  if(!structuredOk(course,subs))return {state:'no',reason:'subject'};
-  if(!patternOk(course.grade_pattern,subs))return {state:'no',reason:'pattern'};
-  if(course.rule_type==='exact'||course.rule_type==='aptitude')return {state:'eligible',reason:null};
-  return {state:'check',reason:null};
+  if(!structuredOk(course,subs)){
+    if(!reason)reason='subject';
+    const sd=structuredDetails(course,subs);
+    if(sd.length)details.push.apply(details,sd);
+    else details.push({code:'subject_combo'});
+  }
+  if(!patternOk(course.grade_pattern,subs)){
+    if(!reason)reason='pattern';
+    if(course.grade_pattern&&course.grade_pattern!=='3S')
+      details.push({code:'pattern',pattern:course.grade_pattern,grades:gradesLabel(subs)});
+    else details.push({code:'min_pass',grades:gradesLabel(subs)});
+  }
+  if(reason)return {state:'no',reason:reason,details:details};
+  if(course.rule_type==='exact'||course.rule_type==='aptitude')
+    return {state:'eligible',reason:null,details:[]};
+  return {state:'check',reason:null,details:[{code:'check_condition'}]};
+}
+/* ----- v1.2 pure helpers ----- */
+function normaliseUniCode(raw){return String(raw==null?'':raw).trim().toUpperCase().replace(/\s+/g,'');}
+function compareToggle(list,code){
+  const cur=(list||[]).slice();
+  const i=cur.indexOf(code);
+  if(i>=0){cur.splice(i,1);return {list:cur,action:'removed',ok:true};}
+  if(cur.length>=3)return {list:cur,action:'max',ok:false};
+  cur.push(code);return {list:cur,action:'added',ok:true};
+}
+/* results: computed results array, or null when the profile is incomplete.
+   offerings: DATA.offerings (objects with unicode) or plain code strings. */
+function directAddDecision(code,prefs,results,offerings){
+  const c=normaliseUniCode(code);
+  if(!c)return {status:'empty',code:c};
+  const exists=(offerings||[]).some(o=>(typeof o==='string'?o:o.unicode)===c);
+  if(!exists)return {status:'not_found',code:c};
+  if((prefs||[]).indexOf(c)>=0)return {status:'duplicate',code:c};
+  if((prefs||[]).length>=125)return {status:'max',code:c};
+  if(!results)return {status:'need_profile',code:c};
+  const result=results.find(r=>r.offering&&r.offering.unicode===c);
+  if(!result)return {status:'need_profile',code:c};
+  if(result.ev&&result.ev.state!=='eligible')return {status:'warn',code:c,result:result};
+  return {status:'add',code:c,result:result};
+}
+function colomboDateParts(ms){
+  const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Colombo',
+    year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date(ms));
+  const get=k=>Number(parts.find(p=>p.type===k).value);
+  return {y:get('year'),m:get('month'),d:get('day')};
+}
+/* Whole days from today (Asia/Colombo) until the deadline date.
+   Negative = deadline date has passed. null = no/invalid deadline. */
+function daysLeftColombo(deadlineStr,nowMs){
+  if(!deadlineStr)return null;
+  const str=String(deadlineStr).trim();
+  let dl;
+  const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(str);
+  if(m)dl={y:Number(m[1]),m:Number(m[2]),d:Number(m[3])};
+  else{
+    const ms=Date.parse(str);
+    if(isNaN(ms))return null;
+    dl=colomboDateParts(ms);
+  }
+  const today=colomboDateParts(nowMs==null?Date.now():nowMs);
+  return Math.round((Date.UTC(dl.y,dl.m-1,dl.d)-Date.UTC(today.y,today.m-1,today.d))/86400000);
 }
 function poolFor(offering,stream){
   const pools=offering.cutoff_pools||[];
@@ -327,17 +597,14 @@ function chanceFor(z,cutoff){
   if(z>=cutoff-0.05)return 'borderline';
   return 'dream';
 }
-/* Eligible summary saved to backend + used for the summary image.
+/* Eligible summary saved to the backend.
    results: [{offering:{unicode},chance,ev:{state},cutoff}] */
 function summarizeResults(results){
   const elig=(results||[]).filter(r=>r.ev&&r.ev.state!=='no');
   const counts={safe:0,borderline:0,dream:0,nqc:0,eligible:elig.length};
   elig.forEach(r=>{if(counts[r.chance]!=null)counts[r.chance]++;});
   const eligibleUniCodes=elig.map(r=>r.offering.unicode);
-  const topSafe=elig.filter(r=>r.chance==='safe')
-    .slice().sort((a,b)=>(typeof b.cutoff==='number'?b.cutoff:-99)-(typeof a.cutoff==='number'?a.cutoff:-99))
-    .slice(0,5).map(r=>r.offering.unicode);
-  return {counts:counts,eligibleUniCodes:eligibleUniCodes,topSafe:topSafe};
+  return {counts:counts,eligibleUniCodes:eligibleUniCodes};
 }
 /* Return-and-continue merge: backend saved data fills only fields the
    student has NOT typed/changed in this session (touched = array/Set of
@@ -370,19 +637,47 @@ function mergeRestored(currentProfile,currentPrefs,saved,touched){
   const language=(!has('language')&&saved.language&&I18N[saved.language])?saved.language:null;
   return {profile:profile,prefs:prefs,changed:changed,language:language};
 }
+/* ----- v1.4 pure helpers: 5-year trend ----- */
+/* trend.json key: plain Uni-Code, or Uni-Code#poolIndex for split pools.
+   Rows were matched by Uni-Code + exact 2025/2026 cutoff array. */
+function trendKeyFor(offering,pool){
+  const pools=(offering&&offering.cutoff_pools)||[];
+  if(pools.length<=1)return offering?offering.unicode:'';
+  return offering.unicode+'#'+pools.indexOf(pool);
+}
+/* Returns [{year,value,page,offered}] for one district, or null when the
+   trend data / this pool is unavailable. value: number | 'NQC' | null
+   (null + offered:false = course not in that year's table).
+   2025/2026 page falls back to the guide pool cutoff_source_page. */
+function trendSeries(trend,offering,pool,districtIndex){
+  if(!trend||!trend.pools||!Array.isArray(trend.years)||!offering||districtIndex==null||districtIndex<0)return null;
+  const rows=trend.pools[trendKeyFor(offering,pool)];
+  if(!rows)return null;
+  return trend.years.map((year,i)=>{
+    const r=rows[i];
+    if(!r)return {year:year,value:null,page:null,offered:false};
+    let page=(r.p==null?null:r.p);
+    if(page==null&&i===trend.years.length-1&&pool)page=pool.cutoff_source_page;
+    return {year:year,value:r.v[districtIndex],page:page,offered:true};
+  });
+}
 if(typeof module!=='undefined'&&module.exports){
-  module.exports={normaliseWhatsApp,evaluateCourse,poolFor,chanceFor,structuredOk,patternOk,specialRule,I18N,summarizeResults,mergeRestored};
+  module.exports={normaliseWhatsApp,evaluateCourse,poolFor,chanceFor,structuredOk,patternOk,specialRule,I18N,summarizeResults,mergeRestored,normaliseUniCode,compareToggle,directAddDecision,daysLeftColombo,olDetails,structuredDetails,specialDetails,trendKeyFor,trendSeries};
 }
 
 /* ---------- browser app ---------- */
 if(typeof document!=='undefined'){
-let DATA=null,TRANS=null,CONFIG={googleSheetsWebAppUrl:'',announcement:''};
+let DATA=null,TRANS=null,TREND=null,CONFIG={googleSheetsWebAppUrl:'',announcement:''};
 let lang='en',screen='check',entered=false,whatsapp=null,announcement='';
 let profile={name:'',indexNo:'',stream:'',district:'',z:'',cgp:'',olEnglish:'',olMaths:'',
   subjects:[{subject:'',grade:''},{subject:'',grade:''},{subject:'',grade:''}]};
 let prefs=[],results=[],formError='',notice='';
 let filter={q:'',chance:'all',uni:'',sort:'best',showIneligible:false,shown:30};
 let expanded=new Set();
+let compareList=[],compareOpen=false,compareMsg='';
+let directInput='',directMsg='',directMsgOk=false,directPending='';
+let publicSettings={deadline:null,aptitudeDates:{}};
+let guidanceNote='',guidanceStatus='',guidanceSending=false;
 let touchedFields=new Set(); /* fields typed this session: restore must not overwrite */
 let restoring=false; /* fetching saved student: hold backend saves until merge done */
 const STREAMS=['arts','commerce','biological','physical','engineering_technology','biosystems_technology'];
@@ -424,6 +719,7 @@ function restoreLocal(){
   try{const p=JSON.parse(store('ugc-guide-profile')||'null');if(p&&p.subjects)profile=Object.assign(profile,p);}catch(e){}
   try{prefs=JSON.parse(store('ugc-guide-prefs')||'[]');if(!Array.isArray(prefs))prefs=[];}catch(e){prefs=[];}
   whatsapp=normaliseWhatsApp(store('ugc-guide-whatsapp')||'');
+  try{const g=JSON.parse(store('ugc-guide-guidance')||'null');if(g&&g.note)guidanceNote=g.note;}catch(e){}
 }
 /* ----- backend sync: never blocks the student ----- */
 let syncTimer=null,syncInFlight=false,syncPending=false,retryDelay=4000,chipTimer=null;
@@ -498,15 +794,39 @@ function setAnnouncement(text,expiry){
   store('ugc-guide-announcement',JSON.stringify({text:announcement,expiry:expiry||''}));
   if(entered)render();else renderGate();
 }
+function applyPublicSettings(r){
+  if(!r||!r.ok)return false;
+  publicSettings={
+    deadline:(r.deadline&&r.deadline.date)?{date:String(r.deadline.date),label:String(r.deadline.label||'')}:null,
+    aptitudeDates:(r.aptitudeDates&&typeof r.aptitudeDates==='object')?r.aptitudeDates:{}};
+  store('ugc-guide-public-settings',JSON.stringify(publicSettings));
+  if(typeof r.announcement==='string')setAnnouncement(r.announcement,r.announcementExpiry||'');
+  else if(entered)render();else renderGate();
+  return true;
+}
 function loadAnnouncement(){
   try{const c=JSON.parse(store('ugc-guide-announcement')||'null');
     if(c&&c.text&&!(c.expiry&&Date.now()>Date.parse(c.expiry)))announcement=c.text;}catch(e){}
   if(!announcement&&CONFIG.announcement)announcement=CONFIG.announcement;
+  /* config fallback (empty unless the owner fills config.json) */
+  if(CONFIG.deadline&&CONFIG.deadline.date)
+    publicSettings.deadline={date:String(CONFIG.deadline.date),label:String(CONFIG.deadline.label||'')};
+  if(CONFIG.aptitudeDates&&typeof CONFIG.aptitudeDates==='object')
+    publicSettings.aptitudeDates=CONFIG.aptitudeDates;
+  try{const c=JSON.parse(store('ugc-guide-public-settings')||'null');
+    if(c&&typeof c==='object'&&!publicSettings.deadline&&!Object.keys(publicSettings.aptitudeDates).length)
+      publicSettings={deadline:c.deadline||null,aptitudeDates:c.aptitudeDates||{}};}catch(e){}
   if(backendUrl()){
     fetch(backendUrl()+'?action=ping').catch(()=>{});
-    fetch(backendUrl()+'?action=announcement').then(r=>r.json())
-      .then(r=>{if(r&&r.ok&&typeof r.announcement==='string')setAnnouncement(r.announcement,r.announcementExpiry||'');})
-      .catch(()=>{});
+    fetch(backendUrl()+'?action=publicSettings').then(r=>r.json())
+      .then(r=>{if(!applyPublicSettings(r))throw new Error('no publicSettings');})
+      .catch(()=>backendPost({action:'getPublicSettings'})
+        .then(r=>{if(!applyPublicSettings(r))throw new Error('no publicSettings');})
+        .catch(()=>{
+          fetch(backendUrl()+'?action=announcement').then(r=>r.json())
+            .then(r=>{if(r&&r.ok&&typeof r.announcement==='string')setAnnouncement(r.announcement,r.announcementExpiry||'');})
+            .catch(()=>{});
+        }));
   }
 }
 /* ----- rendering ----- */
@@ -519,6 +839,7 @@ function renderGate(manual){
   document.getElementById('app').innerHTML=
   '<div class="gate"><div class="gate-card">'+langBar()+
   '<h1>'+esc(t().title)+'</h1><p>'+esc(t().gateSub)+'</p>'+
+  deadlineBannerHtml()+
   (announcement?'<div class="announce">'+esc(announcement)+'</div>':'')+
   (saved&&!manual?
     '<button type="button" class="btn wide" data-action="continue">'+esc(t().continueAs)+' '+esc(saved)+'</button>'+
@@ -541,6 +862,7 @@ function enterWith(raw){
   render();            /* enter immediately — sync runs in background */
   recordVisit();
   restoreFromBackend(); /* return-and-continue, then save merged data */
+  flushGuidancePending();
 }
 function restoreFromBackend(){
   if(!backendUrl()||!whatsapp){queueSave(true);return;}
@@ -603,8 +925,6 @@ function checkHtml(){
   });
   if(formError)h+='<div class="err">'+esc(formError)+'</div>';
   h+='<button type="button" class="btn wide" data-action="find">'+esc(t().find)+'</button>'+
-  '<div class="btnrow"><button type="button" class="btn ghost" data-action="example">'+esc(t().example)+'</button>'+
-  '<button type="button" class="btn danger" data-action="clear-saved">'+esc(t().clearSaved)+'</button></div>'+
   sectionRef('prerequisites','§2.2')+'</section>';
   return h;
 }
@@ -650,9 +970,277 @@ function olWarning(r){
   return '<div class="'+(warn?'warnbox':'refline')+'">'+esc(warn?t().olWarn:t().olCheck)+
     ' · '+esc(t().handbook)+' ('+esc(bookName())+') · '+esc(t().page)+esc(pages.ol_requirements)+'</div>';
 }
+function fillTpl(str,map){
+  return String(str).replace(/\{(\w+)\}/g,(m,k)=>map[k]==null?m:String(map[k]));
+}
+function reasonText(d){
+  const L=t();
+  const subs=list=>(list||[]).map(subjectName).join(', ');
+  switch(d.code){
+    case 'stream':return fillTpl(L.reasonStreamExact,{
+      required:(d.required||[]).map(x=>L.streams[x]||x).join(' / '),
+      yours:L.streams[d.yours]||d.yours||''});
+    case 'missing_subject':return fillTpl(L.reasonMissingSubject,{subject:subjectName(d.subject),grade:d.minGrade});
+    case 'grade_low':return fillTpl(L.reasonGradeLow,{subject:subjectName(d.subject),required:d.required,yours:d.yours});
+    case 'any_of':return fillTpl(L.reasonAnyOf,{count:d.count,grade:d.minGrade,subjects:subs(d.subjects),have:d.have});
+    case 'pattern':return fillTpl(L.reasonPatternExact,{pattern:d.pattern,
+      grades:profile.subjects.filter(x=>x.subject).map(x=>subjectName(x.subject)+' '+x.grade).join(', ')});
+    case 'min_pass':return fillTpl(L.reasonMinPass,{
+      grades:profile.subjects.filter(x=>x.subject).map(x=>subjectName(x.subject)+' '+x.grade).join(', ')});
+    case 'subject_combo':return L.reasonSubjectCombo;
+    case 'special_combo':return fillTpl(L.reasonSpecialCombo,{
+      combos:(d.combos||[]).map(c=>c.map(subjectName).join(' + ')).join('  |  '),
+      yours:subs(d.yours)});
+    case 'special_basket':return L.reasonSpecialBasket;
+    case 'special_107':return fillTpl(L.reasonSpecial107,{
+      science:subs(['Chemistry','Biology','Physics','Combined Mathematics','Agricultural Science']),
+      commerce:subs(['Business Studies','Economics','Accounting'])});
+    case 'special_064':return fillTpl(L.reasonSpecial064,{
+      bio:subjectName('Biology'),chem:subjectName('Chemistry'),phys:subjectName('Physics'),
+      maths:subjectName('Combined Mathematics')+' / '+subjectName('Higher Mathematics'),
+      subjects:subs(d.subjects)});
+    case 'check_condition':return L.reasonCheckGeneric;
+    case 'ol_grade':return fillTpl(L.reasonOlGrade,{
+      subject:d.subject==='English'?L.olEnglishName:L.olMathsName,required:d.required,yours:d.yours});
+    case 'ol_unknown':return fillTpl(L.reasonOlUnknown,{
+      subject:d.subject==='English'?L.olEnglishName:L.olMathsName,required:d.required});
+    case 'ol_check':return L.reasonOlCheck;
+    default:return L.reasonSpecial;
+  }
+}
+/* Exact reasons / condition notes for a result, incl. O/L notes.
+   For eligible courses only O/L notes that need action are returned. */
+function reasonTexts(r){
+  const details=(r.ev.details||[]).slice();
+  olDetails(r.course,profile).forEach(d=>{
+    if(r.ev.state==='eligible'&&d.code==='ol_check')return;
+    details.push(d);
+  });
+  return details.map(reasonText);
+}
+function deadlineBannerHtml(){
+  const dl=publicSettings.deadline;
+  if(!dl||!dl.date)return '';
+  const days=daysLeftColombo(dl.date,Date.now());
+  if(days==null)return '';
+  const when=days<0?t().deadlineExpired:days===0?t().deadlineToday:
+    days===1?t().deadlineOneDay:fillTpl(t().deadlineDays,{days:days});
+  return '<div class="deadline-banner'+(days<0?' expired':'')+'" role="status"><b>'+
+    esc(dl.label||t().deadlineTitle)+'</b> · '+esc(fillTpl(t().deadlineOn,{date:dl.date}))+
+    ' · <b>'+esc(when)+'</b></div>';
+}
+function directAddHtml(where){
+  let h='<div class="direct-add"><h3>'+esc(t().directTitle)+'</h3>'+
+  '<label for="direct-'+where+'">'+esc(t().directLabel)+'</label>'+
+  '<div class="direct-row"><input id="direct-'+where+'" data-direct="'+where+'" value="'+esc(directInput)+
+  '" placeholder="'+esc(t().directPlaceholder)+'" autocomplete="off" autocapitalize="characters">'+
+  '<button type="button" class="btn" data-action="direct-add" data-where="'+where+'">'+esc(t().directAdd)+'</button></div>';
+  if(directMsg)h+='<div class="'+(directMsgOk?'okbox':'warnbox')+'">'+esc(directMsg)+'</div>';
+  if(directPending){
+    const r=resultFor(directPending);
+    if(r){
+      const head=fillTpl(r.ev.state==='no'?t().directWarnNotEligible:t().directWarnCheck,
+        {code:directPending,course:courseName(r.course.code)});
+      const reasons=reasonTexts(r);
+      h+='<div class="warnbox"><b>'+esc(head)+'</b>'+
+        (reasons.length?'<ul class="reason-list">'+reasons.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'')+
+        '<div class="btnrow"><button type="button" class="btn" data-action="direct-add-anyway">'+esc(t().directAddAnyway)+'</button>'+
+        '<button type="button" class="btn ghost" data-action="direct-cancel">'+esc(t().directCancel)+'</button></div></div>';
+    }
+  }
+  return h+'</div>';
+}
+function doDirectAdd(){
+  const usable=validateProfile()?'':(results.length?results:computeResults());
+  const d=directAddDecision(directInput,prefs,usable||null,DATA.offerings);
+  directPending='';directMsgOk=false;
+  if(d.status==='empty')directMsg=t().directEmpty;
+  else if(d.status==='not_found')directMsg=fillTpl(t().directNotFound,{code:d.code});
+  else if(d.status==='duplicate')directMsg=fillTpl(t().directDuplicate,{code:d.code});
+  else if(d.status==='max')directMsg=t().maxReached;
+  else if(d.status==='need_profile')directMsg=t().directNeedProfile;
+  else if(d.status==='warn'){directPending=d.code;directMsg='';}
+  else if(d.status==='add'){
+    prefs.push(d.code);touchedFields.add('preferences');queueSave();
+    directInput='';directMsgOk=true;directMsg=fillTpl(t().directAdded,{code:d.code});
+  }
+  render();
+}
+function guidanceHtml(where){
+  return '<div class="guidance-block"><h3>'+esc(t().guidanceTitle)+'</h3><p>'+esc(t().guidanceIntro)+'</p>'+
+  '<label for="guidance-'+where+'">'+esc(t().guidanceNoteLabel)+'</label>'+
+  '<textarea id="guidance-'+where+'" data-guidance="'+where+'" placeholder="'+esc(t().guidancePlaceholder)+'">'+esc(guidanceNote)+'</textarea>'+
+  (guidanceStatus?'<div class="okbox">'+esc(guidanceStatus)+'</div>':'')+
+  '<div class="btnrow"><button type="button" class="btn" data-action="guidance-send"'+(guidanceSending?' disabled':'')+'>'+
+  (guidanceSending?'<span class="spinner"></span>'+esc(t().guidanceSending):esc(t().guidanceSend))+'</button></div></div>';
+}
+function saveGuidanceLocal(pending){
+  store('ugc-guide-guidance',JSON.stringify({note:guidanceNote,pending:!!pending,whatsapp:whatsapp}));
+}
+function sendGuidance(){
+  if(guidanceSending)return;
+  saveGuidanceLocal(true);
+  if(!backendUrl()||!whatsapp){guidanceStatus=t().guidanceSavedDevice;render();return;}
+  guidanceSending=true;guidanceStatus='';render();
+  backendPost({action:'requestGuidance',whatsapp:whatsapp,note:guidanceNote,language:lang})
+    .then(r=>{
+      guidanceSending=false;
+      if(r&&r.ok){saveGuidanceLocal(false);guidanceStatus=t().guidanceSent;}
+      else guidanceStatus=t().guidanceSavedDevice;
+      render();
+    })
+    .catch(()=>{guidanceSending=false;guidanceStatus=t().guidanceSavedDevice;render();});
+}
+function flushGuidancePending(){
+  try{
+    const g=JSON.parse(store('ugc-guide-guidance')||'null');
+    if(!g||!g.pending||!backendUrl()||!whatsapp)return;
+    backendPost({action:'requestGuidance',whatsapp:whatsapp,note:g.note||'',language:lang})
+      .then(r=>{if(r&&r.ok)saveGuidanceLocal(false);}).catch(()=>{});
+  }catch(e){}
+}
+function aptitudeChecklistHtml(inGuide){
+  const byCourse={};
+  prefs.forEach(u=>{
+    const o=DATA.offerings.find(x=>x.unicode===u);if(!o)return;
+    const c=courseByCode(o.course_code);if(!c)return;
+    const apt=c.aptitude_test||(o.cutoff_pools||[]).some(p=>p.aptitude);
+    if(!apt)return;
+    if(!byCourse[c.code])byCourse[c.code]={course:c,unicodes:[]};
+    byCourse[c.code].unicodes.push(u);
+  });
+  const items=Object.keys(byCourse).sort().map(k=>byCourse[k]);
+  let h='<div class="apt-check"><h3>'+esc(t().aptCheckTitle)+'</h3>';
+  if(!items.length)h+='<p>'+esc(inGuide?t().aptGuideGeneral:t().aptNoneList)+'</p>';
+  else h+=items.map(it=>{
+    const info=publicSettings.aptitudeDates[it.course.code]||
+      it.unicodes.map(u=>publicSettings.aptitudeDates[u]).find(Boolean)||{};
+    return '<div class="apt-item"><b>'+esc(courseName(it.course.code))+'</b>'+
+      '<div class="small">'+esc(t().aptUniCodes)+': '+esc(it.unicodes.join(', '))+'</div>'+
+      '<div>'+esc(t().aptDate)+': <b>'+esc(info.date?String(info.date):t().aptDateTba)+'</b></div>'+
+      (info.note?'<div class="small">'+esc(t().aptNote)+': '+esc(String(info.note))+'</div>':'')+'</div>';
+  }).join('');
+  h+=sectionRef('aptitude_requirements','');
+  return h+'</div>';
+}
+function compareBarHtml(){
+  if(!compareList.length&&!compareMsg)return '';
+  return '<div class="compare-bar" role="status"><span>'+
+    esc(compareMsg||fillTpl(t().compareBarText,{count:compareList.length}))+'</span>'+
+    (compareList.length?'<button type="button" class="btn" data-action="compare-view">'+esc(t().compareView)+'</button>'+
+    '<button type="button" class="btn ghost" data-action="compare-clear">'+esc(t().compareClear)+'</button>':'')+
+    '</div>';
+}
+function compareHtml(){
+  if(!compareOpen)return '';
+  let inner='<h2>'+esc(t().compareTitle)+'</h2>';
+  if(validateProfile()){
+    inner+='<p>'+esc(t().directNeedProfile)+'</p>';
+  }else if(!compareList.length){
+    inner+='<p>'+esc(t().compareEmpty)+'</p>';
+  }else{
+    if(!results.length)computeResults();
+    const rs=compareList.map(u=>results.find(r=>r.offering.unicode===u)).filter(Boolean);
+    const cell=r=>({
+      unicode:'<b>'+esc(r.offering.unicode)+'</b>',
+      course:esc(courseName(r.course.code)),
+      university:esc(uniName(r.offering.university_en)),
+      intake:r.course.intake==null?'—':esc(r.course.intake),
+      cutoff:r.cutoff==='NQC'?'NQC':Number(r.cutoff).toFixed(4),
+      difference:typeof r.cutoff==='number'?((r.z-r.cutoff>=0?'+':'')+(r.z-r.cutoff).toFixed(4)):'—',
+      chance:chanceBadge(r),
+      status:stateBadge(r),
+      aptitude:(r.course.aptitude_test||(r.pool&&r.pool.aptitude))?esc(t().aptitudeYes):esc(t().aptitudeNo),
+      req:esc(r.course.requirement_summary_en||'—'),
+      refs:esc(refLine(r.offering,r.pool))});
+    const rows=[['unicode',t().directLabel],['course',t().course],['university',t().university],
+      ['intake',t().intake],['cutoff',t().cutoff],['difference',t().difference],['chance',t().chance],
+      ['status',t().status],['aptitude',t().aptBadge],['req',t().reqSummary],['refs',t().handbook]];
+    inner+='<div class="tablewrap"><table class="compare-table"><thead><tr><th></th>'+
+      rs.map(r=>'<th>'+esc(r.offering.unicode)+
+        ' <button type="button" class="iconbtn" data-action="compare-remove" data-unicode="'+esc(r.offering.unicode)+
+        '" aria-label="'+esc(t().remove)+'">✕</button></th>').join('')+'</tr></thead><tbody>'+
+      rows.map(row=>'<tr><th scope="row">'+esc(row[1])+'</th>'+
+        rs.map(r=>'<td>'+cell(r)[row[0]]+'</td>').join('')+'</tr>').join('')+
+      '</tbody></table></div>';
+  }
+  inner+='<div class="btnrow">'+
+    (compareList.length?'<button type="button" class="btn danger" data-action="compare-clear">'+esc(t().compareClear)+'</button>':'')+
+    '<button type="button" class="btn" data-action="compare-close">'+esc(t().compareClose)+'</button></div>';
+  return '<div class="modal-bg" data-action="compare-bg"><div class="modal compare-modal" role="dialog" aria-label="'+
+    esc(t().compareTitle)+'">'+inner+'</div></div>';
+}
+/* 5-year minimum Z-score for the student's district (course details).
+   NQC / not-offered years are gaps in the graph, never zero. */
+function trendHtml(r){
+  const di=DATA.districts.indexOf(profile.district);
+  const series=trendSeries(TREND,r.offering,r.pool,di);
+  let h='<div class="trend-box"><h4>'+esc(t().trendTitle)+'</h4>';
+  if(!series)return h+'<p class="small">'+esc(t().trendUnavailable)+'</p></div>';
+  h+='<p class="small">'+esc(fillTpl(t().trendDistrict,{district:districtName(profile.district)}))+'</p>';
+  /* graph */
+  const W=340,H=160,padL=36,padR=12,padT=20,padB=28;
+  const nums=series.filter(x=>typeof x.value==='number').map(x=>x.value);
+  const z=parseFloat(profile.z);
+  const scaleVals=nums.slice();if(!isNaN(z))scaleVals.push(z);
+  let lo=scaleVals.length?Math.min.apply(null,scaleVals):0;
+  let hi=scaleVals.length?Math.max.apply(null,scaleVals):1;
+  if(hi-lo<0.1){hi+=0.05;lo-=0.05;}
+  const pad=(hi-lo)*0.12;hi+=pad;lo-=pad;
+  const X=i=>padL+(W-padL-padR)*(series.length<=1?0.5:i/(series.length-1));
+  const Y=v=>padT+(H-padT-padB)*(1-(v-lo)/(hi-lo));
+  const f=n=>Math.round(n*10)/10;
+  let svg='<svg class="trend-svg" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+esc(t().trendTitle)+'">';
+  /* y gridlines: min / mid / max labels */
+  [lo,(lo+hi)/2,hi].forEach(v=>{
+    svg+='<line x1="'+padL+'" y1="'+f(Y(v))+'" x2="'+(W-padR)+'" y2="'+f(Y(v))+'" class="trend-grid"/>'+
+      '<text x="'+(padL-4)+'" y="'+f(Y(v)+3)+'" class="trend-axis" text-anchor="end">'+v.toFixed(2)+'</text>';
+  });
+  /* student Z-score dashed line */
+  if(!isNaN(z)){
+    svg+='<line x1="'+padL+'" y1="'+f(Y(z))+'" x2="'+(W-padR)+'" y2="'+f(Y(z))+'" class="trend-zline"/>'+
+      '<text x="'+(W-padR)+'" y="'+f(Y(z)-4)+'" class="trend-zlabel" text-anchor="end">'+
+      esc(t().trendYourZ)+' '+z.toFixed(4)+'</text>';
+  }
+  /* line segments only between consecutive numeric years */
+  for(let i=0;i<series.length-1;i++){
+    const a=series[i],b=series[i+1];
+    if(typeof a.value==='number'&&typeof b.value==='number')
+      svg+='<line x1="'+f(X(i))+'" y1="'+f(Y(a.value))+'" x2="'+f(X(i+1))+'" y2="'+f(Y(b.value))+'" class="trend-line"/>';
+  }
+  series.forEach((x,i)=>{
+    const short=String(x.year).replace(/^20(\d\d)\/20(\d\d)$/,'$1/$2');
+    svg+='<text x="'+f(X(i))+'" y="'+(H-8)+'" class="trend-axis" text-anchor="middle">'+esc(short)+'</text>';
+    if(typeof x.value==='number'){
+      svg+='<circle cx="'+f(X(i))+'" cy="'+f(Y(x.value))+'" r="4" class="trend-dot"/>'+
+        '<text x="'+f(X(i))+'" y="'+f(Y(x.value)-8)+'" class="trend-val" text-anchor="middle">'+x.value.toFixed(4)+'</text>';
+    }else{
+      svg+='<text x="'+f(X(i))+'" y="'+(H-padB-4)+'" class="trend-nqc" text-anchor="middle">'+
+        esc(x.offered?'NQC':'—')+'</text>';
+    }
+  });
+  h+=svg+'</svg>';
+  /* table */
+  h+='<div class="tablewrap"><table class="trend-table"><thead><tr><th>'+esc(t().trendYear)+'</th><th>'+
+    esc(t().trendCutoff)+'</th><th>'+esc(t().trendChange)+'</th><th>'+esc(t().trendSourcePage)+'</th></tr></thead><tbody>'+
+    series.map((x,i)=>{
+      let change='—';
+      const prev=i>0?series[i-1]:null;
+      if(typeof x.value==='number'&&prev&&typeof prev.value==='number'){
+        const d=x.value-prev.value;
+        change=(d>0?'+':'')+d.toFixed(4);
+      }
+      const val=!x.offered?esc(t().trendNotOffered):(x.value==='NQC'?'NQC':Number(x.value).toFixed(4));
+      return '<tr><td>'+esc(x.year)+'</td><td><b>'+val+'</b></td><td>'+esc(change)+'</td><td>'+
+        (x.page==null?'—':esc(t().page)+esc(x.page))+'</td></tr>';
+    }).join('')+'</tbody></table></div>';
+  h+='<p class="small">'+esc(t().trendNote)+'</p></div>';
+  return h;
+}
 function courseCard(r){
   const o=r.offering,c=r.course;
   const inList=prefs.indexOf(o.unicode)>=0;
+  const inCompare=compareList.indexOf(o.unicode)>=0;
   const apt=c.aptitude_test||(r.pool&&r.pool.aptitude);
   let h='<article class="course'+(r.ev.state==='no'?' ineligible':'')+'"><div class="course-head">'+
   '<span class="unicode">'+esc(o.unicode)+'</span><div class="course-title">'+esc(courseName(c.code))+
@@ -668,24 +1256,33 @@ function courseCard(r){
   if(r.pool&&r.pool.pool_en)h+='<span>'+esc(t().pool)+': <b>'+esc(r.pool.pool_en)+'</b></span>';
   h+='</div>';
   if(r.chance==='nqc'&&r.ev.state!=='no')h+='<p class="small">'+esc(t().nqcNote)+'</p>';
-  if(r.ev.state==='no'){
-    const reason={stream:t().reasonStream,subject:t().reasonSubject,pattern:t().reasonPattern,special:t().reasonSpecial}[r.ev.reason]||'';
-    h+='<p class="small">'+esc(reason)+'</p>';
-  }
   h+='<div class="refline">'+esc(refLine(o,r.pool))+'</div>'+olWarning(r);
   if(apt){
     const pages=DATA.meta.section_pages[lang];
     h+='<div class="refline">'+esc(t().aptBadge)+' · '+esc(t().handbook)+' ('+esc(bookName())+') · '+esc(t().page)+esc(pages.aptitude_requirements)+'</div>';
   }
+  const whyOpen=expanded.has('why:'+o.unicode);
   h+='<div class="btnrow">';
   if(r.ev.state!=='no')h+='<button type="button" class="btn'+(inList?' ghost':'')+'" data-action="toggle-pref" data-unicode="'+esc(o.unicode)+'">'+esc(inList?t().added:t().add)+'</button>';
+  h+='<button type="button" class="btn'+(inCompare?' compare-on':' ghost')+'" data-action="compare-toggle" data-unicode="'+esc(o.unicode)+'" aria-pressed="'+(inCompare?'true':'false')+'">'+esc(inCompare?t().compareOn:t().compare)+'</button>';
+  if(r.ev.state==='no'||r.ev.state==='check')
+    h+='<button type="button" class="btn ghost" data-action="why" data-unicode="'+esc(o.unicode)+'" aria-expanded="'+(whyOpen?'true':'false')+'">'+
+      esc(whyOpen?t().hideWhy:(r.ev.state==='no'?t().whyNot:t().whyCheck))+'</button>';
   h+='<button type="button" class="btn ghost" data-action="details" data-unicode="'+esc(o.unicode)+'">'+esc(expanded.has(o.unicode)?t().hideDetails:t().details)+'</button></div>';
+  if(whyOpen&&(r.ev.state==='no'||r.ev.state==='check')){
+    const reasons=reasonTexts(r);
+    h+='<div class="why-box"><b>'+esc(r.ev.state==='no'?t().whyNot:t().whyCheck)+'</b>'+
+      '<ul class="reason-list">'+reasons.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>'+
+      (c.requirement_summary_en?'<p><b>'+esc(t().reqSummary)+':</b> '+esc(c.requirement_summary_en)+'</p>':'')+
+      (c.ol_requirements?'<p><b>'+esc(t().olReq)+':</b> '+esc(c.ol_requirements)+'</p>':'')+
+      '<div class="refline">'+esc(refLine(o,r.pool))+'</div></div>';
+  }
   if(expanded.has(o.unicode)){
     h+='<div class="detail"><p><b>'+esc(t().section)+':</b> '+esc(c.section||'')+'</p>';
     if(c.requirement_summary_en)h+='<p><b>'+esc(t().reqSummary)+':</b> '+esc(c.requirement_summary_en)+'</p>';
     if(c.ol_requirements)h+='<p><b>'+esc(t().olReq)+':</b> '+esc(c.ol_requirements)+'</p>';
     if(c.other)h+='<p><b>'+esc(t().otherCond)+':</b> '+esc(c.other)+'</p>';
-    h+='<div class="refline">'+esc(refLine(o,r.pool))+'</div></div>';
+    h+='<div class="refline">'+esc(refLine(o,r.pool))+'</div>'+trendHtml(r)+'</div>';
   }
   return h+'</article>';
 }
@@ -706,9 +1303,7 @@ function coursesHtml(){
   '<div class="stat"><b>'+counts.safe+'</b>'+esc(t().safe)+'</div>'+
   '<div class="stat"><b>'+counts.borderline+'</b>'+esc(t().borderline)+'</div>'+
   '<div class="stat"><b>'+counts.dream+'</b>'+esc(t().dream)+'</div>'+
-  '<div class="stat"><b>'+counts.apt+'</b>'+esc(t().aptitudeCount)+'</div></div>'+
-  '<div class="btnrow"><button type="button" class="btn" data-action="download-image">'+esc(t().downloadImage)+'</button>'+
-  '<button type="button" class="btn ghost" data-action="share-image">'+esc(t().shareImage)+'</button></div>';
+  '<div class="stat"><b>'+counts.apt+'</b>'+esc(t().aptitudeCount)+'</div></div>';
   const unis=[...new Set(DATA.offerings.map(o=>o.university_en))].sort();
   h+='<label for="f-q">'+esc(t().search)+'</label><input id="f-q" data-filter="q" value="'+esc(filter.q)+'">'+
   '<div class="chips">'+[['all',t().all],['safe',t().safe],['borderline',t().borderline],['dream',t().dream],['aptitude',t().aptitudeFilter],['check',t().checkFilter]]
@@ -749,17 +1344,24 @@ function listHtml(){
      (profile.stream?' · '+esc(t().streams[profile.stream]):'')+(profile.district?' · '+esc(districtName(profile.district)):'')+
      (profile.z?' · Z '+esc(profile.z):'')+(subs?'<br>'+esc(subs):'')+'</p>';
   if(notice)h+='<div class="okbox">'+esc(notice)+'</div>';
-  if(!prefs.length)return h+'<p>'+esc(t().listEmpty)+'</p></section>';
+  h+=directAddHtml('list');
+  if(!prefs.length){
+    h+='<p>'+esc(t().listEmpty)+'</p>'+aptitudeChecklistHtml(false)+guidanceHtml('list')+'</section>';
+    return h;
+  }
   const rs=prefs.map(resultFor).filter(Boolean);
   if(!rs.some(r=>r.chance==='safe'))h+='<div class="warnbox">'+esc(t().warnNoSafe)+'</div>';
-  if(rs.every(r=>r.chance==='dream'))h+='<div class="warnbox">'+esc(t().warnOnlyDream)+'</div>';
+  if(rs.length&&rs.every(r=>r.chance==='dream'))h+='<div class="warnbox">'+esc(t().warnOnlyHighTarget)+'</div>';
   if(rs.some(r=>r.course.aptitude_test||(r.pool&&r.pool.aptitude)))h+='<div class="warnbox">'+esc(t().warnAptitude)+sectionRef('aptitude_requirements','')+'</div>';
   h+=prefs.map((u,i)=>{
     const r=resultFor(u);if(!r)return '';
     return '<div class="prefitem"><span class="prefnum">'+(i+1)+'</span><div class="prefmain">'+
     '<b>'+esc(u)+' — '+esc(courseName(r.course.code))+'</b><div class="uni">'+esc(uniName(r.offering.university_en))+'</div>'+
     chanceBadge(r)+' <span class="small">'+esc(t().cutoff)+': '+(r.cutoff==='NQC'?'NQC':Number(r.cutoff).toFixed(4))+'</span>'+
-    '<div class="refline">'+esc(refLine(r.offering,r.pool))+'</div></div>'+
+    '<div class="refline">'+esc(refLine(r.offering,r.pool))+'</div>'+
+    '<button type="button" class="btn ghost" data-action="details" data-unicode="list:'+esc(u)+'">'+
+    esc(expanded.has('list:'+u)?t().hideDetails:t().details)+'</button>'+
+    (expanded.has('list:'+u)?trendHtml(r):'')+'</div>'+
     '<button type="button" class="iconbtn" data-action="pref-up" data-i="'+i+'" aria-label="'+esc(t().moveUp)+'"'+(i===0?' disabled':'')+'>↑</button>'+
     '<button type="button" class="iconbtn" data-action="pref-down" data-i="'+i+'" aria-label="'+esc(t().moveDown)+'"'+(i===prefs.length-1?' disabled':'')+'>↓</button>'+
     '<button type="button" class="iconbtn" data-action="pref-remove" data-i="'+i+'" aria-label="'+esc(t().remove)+'">✕</button></div>';
@@ -770,22 +1372,22 @@ function listHtml(){
   '<button type="button" class="btn ghost" data-action="print-page">'+esc(t().printPage)+'</button>'+
   '<button type="button" class="btn ghost" data-action="copy-list">'+esc(t().copyList)+'</button>'+
   '<button type="button" class="btn ghost" data-action="whatsapp-share">'+esc(t().whatsappShare)+'</button>'+
-  '<button type="button" class="btn ghost" data-action="download-image">'+esc(t().downloadImage)+'</button>'+
-  '<button type="button" class="btn ghost" data-action="share-image">'+esc(t().shareImage)+'</button>'+
   '<button type="button" class="btn danger" data-action="clear-prefs">'+esc(t().clearAll)+'</button></div>'+
+  aptitudeChecklistHtml(false)+guidanceHtml('list')+
   sectionRef('unicode_system','§3.1')+'</section>';
   return h;
 }
 function guideHtml(){
   const cards=[
     ['g1','minimum_requirements','§1.2'],['g2','admission_policy','§1.1'],['g3','cutoff_marks','§1.4'],
-    ['g4','unicode_system','§3.1'],['g5','assignment_basis','§3.2'],['g6','aptitude_requirements',''],
+    ['g12','cutoff_marks','§1.4'],['g4','unicode_system','§3.1'],['g5','assignment_basis','§3.2'],['g6','aptitude_requirements',''],
     ['g7','previous_year_cutoffs','§9'],['g8','district_determination','§1.5'],['g9','prerequisites','§2.2'],
     ['g10','change_preference','§3.3'],['g11','application_procedure','§4.1']];
   let h='<section class="card"><h2>'+esc(t().guideTitle)+'</h2>';
   cards.forEach(c=>{
     h+='<h3>'+esc(t()[c[0]+'t'])+'</h3><p>'+esc(t()[c[0]])+'</p>'+sectionRef(c[1],c[2]);
   });
+  h+=aptitudeChecklistHtml(true);
   h+='<h3>'+esc(t().checklist)+'</h3><ul>'+t().checkItems.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>'+
   sectionRef('online_application','§5')+
   '<h3>'+esc(t().sources)+'</h3><ul>'+
@@ -808,8 +1410,10 @@ function render(){
   else if(screen==='list')body=listHtml();
   else body=guideHtml();
   document.getElementById('app').innerHTML=headerHtml()+'<main class="wrap">'+
+    deadlineBannerHtml()+
     (announcement?'<div class="announce">'+esc(announcement)+'</div>':'')+body+
-    '<footer>'+esc(t().disclaimer)+'<br>'+esc(t().developedBy)+'</footer></main>'+navHtml();
+    '<footer>'+esc(t().disclaimer)+'<br>'+esc(t().developedBy)+'</footer></main>'+navHtml()+
+    compareBarHtml()+compareHtml();
   document.documentElement.lang=lang;
 }
 /* ----- preference list text / PDF / print ----- */
@@ -907,168 +1511,6 @@ function openPrintPage(){
   const w=window.open(url,'_blank');
   if(!w)downloadPdf();
 }
-/* ----- summary image (canvas PNG, WhatsApp-ready) ----- */
-function summaryImageData(){
-  const err=validateProfile();
-  if(err)return {error:err};
-  computeResults();
-  const sum=summarizeResults(results);
-  const topSafe=sum.topSafe.map(u=>{
-    const r=resultFor(u);
-    return {unicode:u,course:courseName(r.course.code),
-      university:uniName(r.offering.university_en),
-      cutoff:typeof r.cutoff==='number'?r.cutoff.toFixed(4):'NQC'};
-  });
-  return {name:profile.name||'',indexNo:profile.indexNo||'',
-    stream:t().streams[profile.stream]||'',district:districtName(profile.district),
-    z:profile.z,subjects:profile.subjects.map(x=>subjectName(x.subject)+' '+x.grade).join(', '),
-    counts:sum.counts,topSafe:topSafe};
-}
-function wrapText(ctx,text,x,y,maxWidth,lineHeight,maxLines){
-  const words=String(text).split(/\s+/);let line='',lines=0;
-  for(let i=0;i<words.length;i++){
-    const test=line?line+' '+words[i]:words[i];
-    if(ctx.measureText(test).width>maxWidth&&line){
-      ctx.fillText(line,x,y);y+=lineHeight;lines++;line=words[i];
-      if(maxLines&&lines>=maxLines-1){
-        let rest=words.slice(i).join(' ');
-        while(ctx.measureText(rest+'…').width>maxWidth&&rest.length>4)rest=rest.slice(0,-2);
-        ctx.fillText(rest+'…',x,y);return y+lineHeight;
-      }
-    }else line=test;
-  }
-  if(line){ctx.fillText(line,x,y);y+=lineHeight;}
-  return y;
-}
-function drawSummaryCanvas(){
-  const d=summaryImageData();
-  if(d.error)return d;
-  const W=1080,H=1350;
-  const canvas=document.createElement('canvas');canvas.width=W;canvas.height=H;
-  const ctx=canvas.getContext('2d');
-  const grad=ctx.createLinearGradient(0,0,W,360);
-  grad.addColorStop(0,'#0a4a8a');grad.addColorStop(1,'#0b6fd0');
-  ctx.fillStyle='#f4f8fc';ctx.fillRect(0,0,W,H);
-  ctx.fillStyle=grad;ctx.fillRect(0,0,W,330);
-  ctx.fillStyle='#ffffff';ctx.textBaseline='alphabetic';
-  ctx.font='700 44px system-ui,"Noto Sans Tamil","Noto Sans Sinhala",sans-serif';
-  let y=wrapText(ctx,t().summaryTitle,64,104,W-128,54,2);
-  ctx.font='400 32px system-ui,"Noto Sans Tamil","Noto Sans Sinhala",sans-serif';
-  ctx.fillText(t().source,64,y+16);
-  ctx.fillStyle='#ffffff';
-  ctx.beginPath();
-  if(ctx.roundRect)ctx.roundRect(48,286,W-96,H-286-120,28);else ctx.rect(48,286,W-96,H-286-120);
-  ctx.fill();
-  ctx.strokeStyle='#d8e4f0';ctx.stroke();
-  ctx.fillStyle='#14202e';
-  y=372;
-  ctx.font='800 46px system-ui,"Noto Sans Tamil","Noto Sans Sinhala",sans-serif';
-  y=wrapText(ctx,d.name||t().summaryTitle,84,y,W-168,56,1);
-  ctx.font='400 34px system-ui,"Noto Sans Tamil","Noto Sans Sinhala",sans-serif';
-  ctx.fillStyle='#43536a';
-  const line1=[d.stream,d.district,t().yourZ+': '+d.z].filter(Boolean).join('  ·  ');
-  y=wrapText(ctx,line1,84,y+8,W-168,44,2);
-  y=wrapText(ctx,d.subjects,84,y+4,W-168,44,2);
-  /* counts row */
-  const boxes=[[d.counts.eligible,t().eligibleCount,'#e8f2fc','#0a4a8a'],
-    [d.counts.safe,t().safe,'#e2f4ea','#137547'],
-    [d.counts.borderline,t().borderline,'#fff3d6','#9a6a00'],
-    [d.counts.dream,t().dream,'#fde8e6','#b42318']];
-  const bw=(W-168-36)/4;const by=y+26;
-  boxes.forEach((b,i)=>{
-    const x=84+i*(bw+12);
-    ctx.fillStyle=b[2];
-    ctx.beginPath();
-    if(ctx.roundRect)ctx.roundRect(x,by,bw,150,18);else ctx.rect(x,by,bw,150);
-    ctx.fill();
-    ctx.fillStyle=b[3];ctx.textAlign='center';
-    ctx.font='800 54px system-ui,sans-serif';
-    ctx.fillText(String(b[0]),x+bw/2,by+68);
-    ctx.font='700 25px system-ui,"Noto Sans Tamil","Noto Sans Sinhala",sans-serif';
-    wrapText(ctx,b[1],x+bw/2-ctx.measureText(b[1]).width/2,by+112,bw-14,30,2);
-    ctx.textAlign='left';
-  });
-  y=by+210;
-  ctx.fillStyle='#0a4a8a';
-  ctx.font='800 38px system-ui,"Noto Sans Tamil","Noto Sans Sinhala",sans-serif';
-  ctx.fillText(t().topSafe,84,y);y+=24;
-  ctx.fillStyle='#14202e';
-  if(!d.topSafe.length){
-    ctx.font='400 32px system-ui,"Noto Sans Tamil","Noto Sans Sinhala",sans-serif';
-    y=wrapText(ctx,t().noSafeYet,84,y+40,W-168,42,3);
-  }else{
-    d.topSafe.forEach((r,i)=>{
-      y+=58;
-      ctx.fillStyle='#0b5cad';
-      ctx.beginPath();
-      if(ctx.roundRect)ctx.roundRect(84,y-40,118,52,12);else ctx.rect(84,y-40,118,52);
-      ctx.fill();
-      ctx.fillStyle='#ffffff';ctx.font='800 30px system-ui,sans-serif';ctx.textAlign='center';
-      ctx.fillText(r.unicode,143,y-4);ctx.textAlign='left';
-      ctx.fillStyle='#14202e';
-      ctx.font='700 33px system-ui,"Noto Sans Tamil","Noto Sans Sinhala",sans-serif';
-      const title=r.course+' — '+t().cutoff+' '+r.cutoff;
-      y=wrapText(ctx,title,222,y-2,W-222-84,40,1)-6;
-      ctx.fillStyle='#5a6b7c';
-      ctx.font='400 29px system-ui,"Noto Sans Tamil","Noto Sans Sinhala",sans-serif';
-      y=wrapText(ctx,r.university,222,y+2,W-222-84,36,1)+8;
-    });
-  }
-  ctx.fillStyle='#5a6b7c';
-  ctx.font='400 27px system-ui,"Noto Sans Tamil","Noto Sans Sinhala",sans-serif';
-  wrapText(ctx,t().disclaimer,64,H-78,W-128,34,2);
-  ctx.fillStyle='#0a4a8a';ctx.font='700 29px system-ui,sans-serif';
-  ctx.fillText(t().developedBy,64,H-30);
-  return {canvas:canvas,data:d};
-}
-function summaryText(){
-  const d=summaryImageData();
-  if(d.error)return '';
-  const lines=[t().summaryTitle,(d.name||'')+' · '+d.stream+' · '+d.district+' · Z '+d.z,
-    t().eligibleCount+': '+d.counts.eligible+' | '+t().safe+': '+d.counts.safe+
-    ' | '+t().borderline+': '+d.counts.borderline+' | '+t().dream+': '+d.counts.dream,
-    t().topSafe+':'];
-  d.topSafe.forEach(r=>lines.push(r.unicode+' — '+r.course+' — '+r.university+' | '+t().cutoff+': '+r.cutoff));
-  lines.push(t().disclaimer,t().developedBy);
-  return lines.join('\n');
-}
-function downloadSummaryImage(){
-  const out=drawSummaryCanvas();
-  if(out.error){formError=out.error;screen='check';render();return;}
-  out.canvas.toBlob(blob=>{
-    if(!blob)return;
-    const a=document.createElement('a');
-    a.href=URL.createObjectURL(blob);
-    a.download='UGC-Course-Summary.png';
-    document.body.appendChild(a);a.click();a.remove();
-    setTimeout(()=>URL.revokeObjectURL(a.href),4000);
-    notice=t().imageShared;render();
-  },'image/png');
-}
-function shareSummaryImage(){
-  const out=drawSummaryCanvas();
-  if(out.error){formError=out.error;screen='check';render();return;}
-  out.canvas.toBlob(blob=>{
-    const text=summaryText();
-    const file=blob&&typeof File!=='undefined'
-      ?new File([blob],'UGC-Course-Summary.png',{type:'image/png'}):null;
-    if(file&&navigator.canShare&&navigator.canShare({files:[file]})&&navigator.share){
-      navigator.share({files:[file],title:t().summaryTitle,text:text})
-        .then(()=>{notice=t().imageShared;render();})
-        .catch(()=>{});
-    }else{
-      /* Fallback: download the image + open WhatsApp text share. */
-      if(blob){
-        const a=document.createElement('a');
-        a.href=URL.createObjectURL(blob);
-        a.download='UGC-Course-Summary.png';
-        document.body.appendChild(a);a.click();a.remove();
-        setTimeout(()=>URL.revokeObjectURL(a.href),4000);
-      }
-      window.open('https://wa.me/?text='+encodeURIComponent(text.slice(0,3500)),'_blank');
-    }
-  },'image/png');
-}
 /* ----- events (delegated only) ----- */
 document.addEventListener('click',e=>{
   const el=e.target.closest('[data-action]');if(!el)return;
@@ -1078,19 +1520,6 @@ document.addEventListener('click',e=>{
   else if(action==='another'){renderGate(true);}
   else if(action==='enter'){const inp=document.getElementById('gate-wa');enterWith(inp?inp.value:'');}
   else if(action==='nav'){screen=el.dataset.screen;if(screen==='courses'&&!validateProfile())computeResults();render();window.scrollTo(0,0);}
-  else if(action==='example'){
-    profile=Object.assign(profile,{stream:'biological',district:'Colombo',z:'1.9000',
-      subjects:[{subject:'Biology',grade:'A'},{subject:'Chemistry',grade:'B'},{subject:'Physics',grade:'C'}]});
-    ['stream','district','z','subjects'].forEach(f=>touchedFields.add(f));
-    formError='';queueSave();render();
-  }
-  else if(action==='clear-saved'){
-    profile={name:'',indexNo:'',stream:'',district:'',z:'',cgp:'',olEnglish:'',olMaths:'',
-      subjects:[{subject:'',grade:''},{subject:'',grade:''},{subject:'',grade:''}]};
-    prefs=[];results=[];notice=t().cleared;
-    ['name','indexNo','stream','district','z','cgp','olEnglish','olMaths','subjects','preferences'].forEach(f=>touchedFields.add(f));
-    queueSave(true);render();
-  }
   else if(action==='find'){
     formError=validateProfile();
     if(formError){render();return;}
@@ -1126,9 +1555,36 @@ document.addEventListener('click',e=>{
       .map(x=>x.u);
     touchedFields.add('preferences');queueSave();render();
   }
+  else if(action==='compare-toggle'){
+    const out=compareToggle(compareList,el.dataset.unicode);
+    compareList=out.list;
+    compareMsg=out.ok?'':t().compareMax;
+    render();
+  }
+  else if(action==='compare-view'){compareOpen=true;compareMsg='';render();}
+  else if(action==='compare-close'){compareOpen=false;render();}
+  else if(action==='compare-bg'){if(e.target===el){compareOpen=false;render();}}
+  else if(action==='compare-clear'){compareList=[];compareMsg='';compareOpen=false;render();}
+  else if(action==='compare-remove'){
+    compareList=compareList.filter(u=>u!==el.dataset.unicode);compareMsg='';render();
+  }
+  else if(action==='why'){
+    const k='why:'+el.dataset.unicode;
+    if(expanded.has(k))expanded.delete(k);else expanded.add(k);
+    render();
+  }
+  else if(action==='direct-add'){doDirectAdd();}
+  else if(action==='direct-add-anyway'){
+    const code=directPending;directPending='';
+    if(code&&prefs.indexOf(code)<0&&prefs.length<125){
+      prefs.push(code);touchedFields.add('preferences');queueSave();
+      directInput='';directMsgOk=true;directMsg=fillTpl(t().directAdded,{code:code});
+    }else if(prefs.length>=125){directMsgOk=false;directMsg=t().maxReached;}
+    render();
+  }
+  else if(action==='direct-cancel'){directPending='';directMsg='';render();}
+  else if(action==='guidance-send'){sendGuidance();}
   else if(action==='download-pdf'){downloadPdf();}
-  else if(action==='download-image'){downloadSummaryImage();}
-  else if(action==='share-image'){shareSummaryImage();}
   else if(action==='print-page'){openPrintPage();}
   else if(action==='copy-list'){
     const text=listText();
@@ -1148,6 +1604,10 @@ function fallbackCopy(text,done){
 }
 document.addEventListener('input',e=>{
   const el=e.target;
+  if(el.dataset&&el.dataset.direct!==undefined){directInput=el.value;return;}
+  if(el.dataset&&el.dataset.guidance!==undefined){guidanceNote=el.value;
+    let pending=false;try{pending=!!(JSON.parse(store('ugc-guide-guidance')||'null')||{}).pending;}catch(err){}
+    saveGuidanceLocal(pending);return;}
   if(el.dataset&&el.dataset.field!==undefined&&el.dataset.field){
     profile[el.dataset.field]=el.value;results=[];
     touchedFields.add(el.dataset.field);queueSave();
@@ -1173,6 +1633,10 @@ document.addEventListener('change',e=>{
     filter.shown=30;render();
   }
 });
+document.addEventListener('keydown',e=>{
+  const el=e.target;
+  if(e.key==='Enter'&&el.dataset&&el.dataset.direct!==undefined){e.preventDefault();directInput=el.value;doDirectAdd();}
+});
 window.addEventListener('online',()=>{if(syncPending)flushSave();});
 /* ----- init ----- */
 restoreLocal();
@@ -1180,9 +1644,11 @@ document.getElementById('app').innerHTML='<div class="gate"><div class="gate-car
 Promise.all([
   fetch('data/config.json').then(r=>r.json()).catch(()=>({googleSheetsWebAppUrl:'',announcement:''})),
   fetch('data/data.json').then(r=>r.json()),
-  fetch('data/translations.json').then(r=>r.json())
-]).then(([config,data,trans])=>{
-  CONFIG=config||CONFIG;DATA=data;TRANS=trans;
+  fetch('data/translations.json').then(r=>r.json()),
+  /* trend is optional: missing file must not break the guide */
+  fetch('data/trend.json').then(r=>r.ok?r.json():null).catch(()=>null)
+]).then(([config,data,trans,trend])=>{
+  CONFIG=config||CONFIG;DATA=data;TRANS=trans;TREND=trend||null;
   prefs=prefs.filter(u=>DATA.offerings.some(o=>o.unicode===u)).slice(0,125);
   loadAnnouncement();
   /* retry a save that failed in an earlier session */
