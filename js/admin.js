@@ -4,12 +4,15 @@
    (hash only). Delegated listeners only, no inline handlers.
    v1.1: WhatsApp buttons, Z/Safe/status filters, most-selected courses,
    stream/district charts, daily new students, course demand, preference
-   exports (CSV + PDF), Admin notes + follow-up status, backup reminder. */
+   exports (CSV + PDF), Admin notes + follow-up status, backup reminder,
+   aptitude-test dates, deadline, guidance requests, message segments,
+   vCard export. Visible label "High Target" (internal keys unchanged). */
 let CONFIG={googleSheetsWebAppUrl:'',announcement:''};
 let DATA=null;
 let pin='',dashboard=null,selected=null,busy=false,autoRefresh=true,refreshTimer=null,lastUpdated='';
 let exportBusy=false,showBackupGuide=false,adminMsg='';
-let filter={q:'',stream:'',district:'',zMin:'',zMax:'',minSafe:'',status:'',demandQ:''};
+let filter={q:'',stream:'',district:'',zMin:'',zMax:'',minSafe:'',status:'',guidance:'',demandQ:''};
+let aptDraft=null,deadlineDraft=null;
 const STREAM_LABEL={arts:'Arts',commerce:'Commerce',biological:'Biological Science',physical:'Physical Science',engineering_technology:'Engineering Technology',biosystems_technology:'Biosystems Technology'};
 const STATUSES=['New','Guided','Applied','Selected'];
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
@@ -80,6 +83,8 @@ function filterStudentsPure(students,f){
   if(f.stream)list=list.filter(s=>s.stream===f.stream);
   if(f.district)list=list.filter(s=>s.district===f.district);
   if(f.status)list=list.filter(s=>(s.followUpStatus||'New')===f.status);
+  if(f.guidance==='requested')list=list.filter(s=>!!s.guidanceRequested);
+  else if(f.guidance==='pending')list=list.filter(s=>!!s.guidanceRequested&&!s.guidanceHandled);
   if(f.zMin!==''&&f.zMin!=null&&!isNaN(parseFloat(f.zMin)))
     list=list.filter(s=>s.zScore!==''&&s.zScore!=null&&parseFloat(s.zScore)>=parseFloat(f.zMin));
   if(f.zMax!==''&&f.zMax!=null&&!isNaN(parseFloat(f.zMax)))
@@ -120,9 +125,80 @@ function backupDue(backupLast,nowMs){
   if(isNaN(t))return true;
   return nowMs-t>7*86400000;
 }
+
+function aptitudeCourses(data){
+  if(!data||!data.courses)return [];
+  const byCode={};
+  (data.courses||[]).forEach(c=>{
+    if(!(c.aptitude_test||c.aptitude))return;
+    const code=String(c.code||'');
+    if(!code)return;
+    if(!byCode[code])byCode[code]={code:code,name:c.course_en||code,uniCodes:[]};
+  });
+  (data.offerings||[]).forEach(o=>{
+    if(byCode[o.course_code]&&byCode[o.course_code].uniCodes.indexOf(o.unicode)<0)
+      byCode[o.course_code].uniCodes.push(o.unicode);
+  });
+  return Object.keys(byCode).sort().map(k=>{
+    byCode[k].uniCodes.sort();return byCode[k];
+  });
+}
+function segmentCounts(students){
+  const list=students||[];
+  const byStatus={};STATUSES.forEach(st=>{byStatus[st]=0;});
+  let guidanceRequested=0,guidancePending=0;
+  list.forEach(s=>{
+    const st=s.followUpStatus||'New';
+    if(byStatus[st]==null)byStatus[st]=0;
+    byStatus[st]++;
+    if(s.guidanceRequested){guidanceRequested++;if(!s.guidanceHandled)guidancePending++;}
+  });
+  return {total:list.length,byStatus:byStatus,
+    guidanceRequested:guidanceRequested,guidancePending:guidancePending,
+    byStream:aggregateCounts(list,'stream',k=>STREAM_LABEL[k]||k),
+    byDistrict:aggregateCounts(list,'district')};
+}
+function vCardEscape(v){
+  return String(v==null?'':v).replace(/\\/g,'\\\\').replace(/\r\n|\r|\n/g,'\\n')
+    .replace(/;/g,'\\;').replace(/,/g,'\\,');
+}
+function buildVCard(students){
+  const cards=(students||[]).map(s=>{
+    let digits=String(s.whatsapp||'').replace(/\D/g,'');
+    if(/^0\d{9}$/.test(digits))digits='94'+digits.slice(1);
+    else if(/^7\d{8}$/.test(digits))digits='94'+digits;
+    const tel=digits?('+'+digits):'';
+    const noteParts=[];
+    if(s.stream)noteParts.push('Stream: '+(STREAM_LABEL[s.stream]||s.stream));
+    if(s.district)noteParts.push('District: '+s.district);
+    if(s.zScore)noteParts.push('Z-score: '+s.zScore);
+    noteParts.push('Status: '+(s.followUpStatus||'New'));
+    if(s.guidanceRequested)noteParts.push('Guidance: '+(s.guidanceHandled?'handled':'pending'));
+    return ['BEGIN:VCARD','VERSION:3.0',
+      'FN:'+vCardEscape(s.name||s.whatsapp||tel),
+      tel?('TEL;TYPE=CELL:'+tel):'',
+      'NOTE:'+vCardEscape(noteParts.join('; ')),
+      'END:VCARD'].filter(Boolean).join('\r\n');
+  });
+  return cards.length?cards.join('\r\n')+'\r\n':'';
+}
+function messageTemplates(){
+  return [
+   {id:'general-en',lang:'English',label:'General reminder',text:'Assalamu alaikum {name}, this is Rashidh Hanaan. A gentle reminder to check your eligible university courses and complete your preference list in the A/L University Course Selection Guide. Please reply here if you need any help. Thank you.'},
+   {id:'guidance-en',lang:'English',label:'Guidance follow-up',text:'Assalamu alaikum {name}, this is Rashidh Hanaan. You requested guidance about your university course selection. I am happy to help you check your eligible courses and preference list. Please reply here with a suitable time. Thank you.'},
+   {id:'deadline-en',lang:'English',label:'Deadline reminder',text:'Assalamu alaikum {name}, this is Rashidh Hanaan. A kind reminder to complete and submit your university application / preference list before {deadline}. Please check your details carefully and reply here if you need any help. Thank you.'},
+   {id:'general-ta',lang:'தமிழ்',label:'General reminder',text:'அஸ்ஸலாமு அலைக்கும் {name}, நான் Rashidh Hanaan. உங்களுக்குத் தகுதியான பல்கலைக்கழகப் பாடநெறிகளைச் சரிபார்த்து, உங்கள் விருப்பப் பட்டியலை நிறைவு செய்யுமாறு அன்புடன் நினைவூட்டுகிறேன். உதவி தேவைப்பட்டால் இங்கே பதிலளிக்கவும். நன்றி.'},
+   {id:'guidance-ta',lang:'தமிழ்',label:'Guidance follow-up',text:'அஸ்ஸலாமு அலைக்கும் {name}, நான் Rashidh Hanaan. பல்கலைக்கழகப் பாடநெறித் தேர்வு குறித்து நீங்கள் வழிகாட்டலைக் கேட்டிருந்தீர்கள். உங்களுக்குத் தகுதியான பாடநெறிகளையும் விருப்பப் பட்டியலையும் சரிபார்க்க உதவ நான் தயாராக இருக்கிறேன். பொருத்தமான நேரத்தை இங்கே பதிலாக அனுப்பவும். நன்றி.'},
+   {id:'deadline-ta',lang:'தமிழ்',label:'Deadline reminder',text:'அஸ்ஸலாமு அலைக்கும் {name}, நான் Rashidh Hanaan. {deadline} திகதிக்கு முன்னர் உங்கள் பல்கலைக்கழக விண்ணப்பத்தையும் விருப்பப் பட்டியலையும் நிறைவு செய்து சமர்ப்பிக்குமாறு அன்புடன் நினைவூட்டுகிறேன். விபரங்களைக் கவனமாகச் சரிபார்க்கவும்; உதவி தேவைப்பட்டால் இங்கே பதிலளிக்கவும். நன்றி.'},
+   {id:'general-si',lang:'සිංහල',label:'General reminder',text:'ආයුබෝවන් {name}, මම Rashidh Hanaan. ඔබට සුදුසු විශ්වවිද්‍යාල පාඨමාලා පරීක්ෂා කර ඔබේ කැමැත්ත ලැයිස්තුව සම්පූර්ණ කරන ලෙස කරුණාවෙන් මතක් කරමි. උපකාරයක් අවශ්‍ය නම් මෙතැනින් පිළිතුරු දෙන්න. ස්තූතියි.'},
+   {id:'guidance-si',lang:'සිංහල',label:'Guidance follow-up',text:'ආයුබෝවන් {name}, මම Rashidh Hanaan. විශ්වවිද්‍යාල පාඨමාලා තේරීම පිළිබඳව ඔබ මඟපෙන්වීමක් ඉල්ලා තිබුණි. ඔබට සුදුසු පාඨමාලා සහ කැමැත්ත ලැයිස්තුව පරීක්ෂා කිරීමට උපකාර කිරීමට මම සූදානම්. සුදුසු වේලාවක් මෙතැනින් පිළිතුරු ලෙස එවන්න. ස්තූතියි.'},
+   {id:'deadline-si',lang:'සිංහල',label:'Deadline reminder',text:'ආයුබෝවන් {name}, මම Rashidh Hanaan. {deadline} දිනට පෙර ඔබේ විශ්වවිද්‍යාල අයදුම්පත සහ කැමැත්ත ලැයිස්තුව සම්පූර්ණ කර ඉදිරිපත් කරන ලෙස කරුණාවෙන් මතක් කරමි. විස්තර හොඳින් පරීක්ෂා කරන්න; උපකාරයක් අවශ්‍ය නම් මෙතැනින් පිළිතුරු දෙන්න. ස්තූතියි.'}
+  ];
+}
 if(typeof module!=='undefined'&&module.exports){
   module.exports={aggregateMostSelected,aggregateCounts,aggregateDemand,
-    dailyNewStudents,filterStudentsPure,prefExportRows,waMessageLink,backupDue,offeringInfo,buildPrefsPdf};
+    dailyNewStudents,filterStudentsPure,prefExportRows,waMessageLink,backupDue,offeringInfo,buildPrefsPdf,
+    aptitudeCourses,segmentCounts,buildVCard,messageTemplates};
 }
 
 function pdfEscape(s){return String(s).replace(/[^\x20-\x7E]/g,'').replace(/\\/g,'\\\\').replace(/\(/g,'\\(').replace(/\)/g,'\\)');}
@@ -240,6 +316,8 @@ function loadDashboard(){
     busy=false;
     if(!dash||!dash.ok){renderPin('login',(dash&&dash.error)||'Could not load dashboard.');return;}
     dashboard=dash;
+    if(!dashboard.aptitudeDates)dashboard.aptitudeDates={};
+    if(!dashboard.deadline)dashboard.deadline={date:'',label:''};
     if(ann&&ann.ok){dashboard.announcement=ann.announcement||'';dashboard.announcementExpiry=ann.announcementExpiry||'';}
     if(selected){
       selected=(dashboard.students||[]).find(s=>s.whatsapp===selected.whatsapp)||selected;
@@ -254,7 +332,8 @@ function scheduleRefresh(){
     if(!autoRefresh||document.hidden||busy||exportBusy||!pin)return;
     if(selected)return; /* never re-render under an open student modal */
     const ae=document.activeElement;
-    if(ae&&['ann-text','ann-expiry','s-q','demand-q','admin-note'].indexOf(ae.id)>=0)return;
+    if(ae&&(['ann-text','ann-expiry','s-q','demand-q','admin-note','deadline-date','deadline-label'].indexOf(ae.id)>=0||
+      String(ae.id||'').indexOf('apt-')===0))return;
     loadDashboard();
   },30000);
 }
@@ -281,6 +360,74 @@ function hbarHtml(title,rows){
 function statusBadge(s){
   const st=s.followUpStatus||'New';
   return '<span class="badge status-'+st.toLowerCase()+'">'+esc(st)+'</span>';
+}
+function guidanceBadge(s){
+  if(!s.guidanceRequested)return '';
+  return s.guidanceHandled
+    ? ' <span class="badge" style="background:#e6f4ea;color:#137333">Guidance ✓</span>'
+    : ' <span class="badge" style="background:#fef7e0;color:#b06000">Guidance pending</span>';
+}
+function aptitudeHtml(){
+  const courses=aptitudeCourses(DATA);
+  const saved=dashboard.aptitudeDates||{};
+  const values=aptDraft||saved;
+  let h='<section class="card"><h2>Aptitude test dates</h2>'+
+  '<p class="small">Dates shown to students for courses that need an aptitude test. Leave date and note empty to clear a course. Save all sends every course below.</p>';
+  if(!courses.length)h+='<p class="small">Course data not loaded yet — reload the page.</p>';
+  else{
+    h+='<div class="tablewrap"><table><thead><tr><th>Course</th><th>Uni-Codes</th><th>Date</th><th>Note (optional)</th></tr></thead><tbody>'+
+    courses.map(c=>{
+      const v=values[c.code]||{};
+      return '<tr><td><b>'+esc(c.code)+'</b> '+esc(c.name)+'</td><td>'+esc(c.uniCodes.join(', '))+'</td>'+
+      '<td><input id="apt-date-'+esc(c.code)+'" data-apt-date="'+esc(c.code)+'" type="date" value="'+esc(v.date||'')+'"></td>'+
+      '<td><input id="apt-note-'+esc(c.code)+'" data-apt-note="'+esc(c.code)+'" value="'+esc(v.note||'')+'" placeholder="e.g. Bring NIC"></td></tr>';
+    }).join('')+'</tbody></table></div>';
+  }
+  h+='<div class="btnrow"><button type="button" class="btn" data-action="save-aptitude"'+(busy||!courses.length?' disabled':'')+'>'+
+    (busy?'<span class="spinner"></span> Saving…':'Save all aptitude dates')+'</button></div>'+
+    '<p class="small" id="apt-msg"></p></section>';
+  return h;
+}
+function deadlineHtml(){
+  const saved=dashboard.deadline||{date:'',label:''};
+  const v=deadlineDraft||saved;
+  let h='<section class="card"><h2>Application deadline</h2>';
+  if(saved.date)h+='<div class="okbox">Current deadline: <b>'+esc(saved.date)+'</b>'+
+    (saved.label?' — '+esc(saved.label):'')+'</div>';
+  else h+='<p class="small">No deadline set. Students will not see a deadline banner.</p>';
+  h+='<div class="grid"><div><label for="deadline-date">Deadline date</label>'+
+  '<input id="deadline-date" type="date" value="'+esc(v.date||'')+'"></div>'+
+  '<div><label for="deadline-label">Label (optional)</label>'+
+  '<input id="deadline-label" value="'+esc(v.label||'')+'" placeholder="e.g. UGC application closing date"></div></div>'+
+  '<div class="btnrow"><button type="button" class="btn" data-action="save-deadline"'+(busy?' disabled':'')+'>'+
+  (busy?'<span class="spinner"></span> Saving…':'Save deadline')+'</button>'+
+  '<button type="button" class="btn danger" data-action="clear-deadline"'+(busy?' disabled':'')+'>Clear deadline</button></div>'+
+  '<p class="small" id="deadline-msg"></p></section>';
+  return h;
+}
+function segmentsHtml(allStudents,filtered){
+  const seg=segmentCounts(allStudents);
+  let h='<section class="card"><h2>Message segments</h2>'+
+  '<p class="small">Counts are for all '+seg.total+' students. Quick filters set the Students filter above; '+
+  '<b>Copy WhatsApp numbers</b> and the .vcf export copy/export only the students matching the current filter ('+filtered.length+' now).</p>'+
+  '<h3>By follow-up status</h3><div class="btnrow">'+
+  '<button type="button" class="btn ghost" data-action="segment" data-status="" data-guidance="">All ('+seg.total+')</button>'+
+  STATUSES.map(st=>'<button type="button" class="btn ghost" data-action="segment" data-status="'+st+'" data-guidance="">'+st+' ('+(seg.byStatus[st]||0)+')</button>').join('')+
+  '</div><h3>Guidance</h3><div class="btnrow">'+
+  '<button type="button" class="btn ghost" data-action="segment" data-status="" data-guidance="requested">Guidance requested ('+seg.guidanceRequested+')</button>'+
+  '<button type="button" class="btn ghost" data-action="segment" data-status="" data-guidance="pending">Guidance pending / not handled ('+seg.guidancePending+')</button>'+
+  '</div><h3>By stream</h3><div class="btnrow">'+
+  (seg.byStream.length?seg.byStream.map(r=>'<button type="button" class="btn ghost" data-action="segment-stream" data-stream="'+esc(r.key)+'">'+esc(r.label)+' ('+r.count+')</button>').join(''):'<span class="small">No data yet.</span>')+
+  '</div><h3>By district</h3><p class="small" style="font-size:.95rem;color:var(--ink)">'+
+  (seg.byDistrict.length?seg.byDistrict.map(r=>esc(r.label)+' ('+r.count+')').join(' · '):'No data yet.')+'</p>'+
+  '<h3>Message templates (copy and paste — nothing is sent automatically)</h3>'+
+  '<p class="small">Replace {name} with the student name and {deadline} with the deadline date before sending.</p>';
+  messageTemplates().forEach((t,i)=>{
+    h+='<label for="tpl-'+i+'">'+esc(t.lang)+' — '+esc(t.label)+'</label>'+
+    '<textarea id="tpl-'+i+'" readonly rows="3">'+esc(t.text)+'</textarea>'+
+    '<div class="btnrow"><button type="button" class="btn ghost" data-action="copy-template" data-idx="'+i+'">Copy template</button></div>';
+  });
+  return h+'</section>';
 }
 function backupHtml(){
   const last=dashboard.backupLast||'';
@@ -368,14 +515,19 @@ function renderDashboard(){
   districts.map(d=>'<option value="'+esc(d)+'"'+(filter.district===d?' selected':'')+'>'+esc(d)+'</option>').join('')+'</select></div>'+
   '<div><label for="s-status">Follow-up status</label><select id="s-status" data-filter="status"><option value="">All statuses</option>'+
   STATUSES.map(s=>'<option value="'+s+'"'+(filter.status===s?' selected':'')+'>'+s+'</option>').join('')+'</select></div>'+
+  '<div><label for="s-guidance">Guidance</label><select id="s-guidance" data-filter="guidance">'+
+  '<option value=""'+(filter.guidance===''?' selected':'')+'>All</option>'+
+  '<option value="requested"'+(filter.guidance==='requested'?' selected':'')+'>Guidance requested</option>'+
+  '<option value="pending"'+(filter.guidance==='pending'?' selected':'')+'>Not handled</option></select></div>'+
   '<div><label for="s-zmin">Z-score minimum</label><input id="s-zmin" data-filter="zMin" type="number" step="0.0001" inputmode="decimal" value="'+esc(filter.zMin)+'" placeholder="e.g. 1.5000"></div>'+
   '<div><label for="s-zmax">Z-score maximum</label><input id="s-zmax" data-filter="zMax" type="number" step="0.0001" inputmode="decimal" value="'+esc(filter.zMax)+'" placeholder="e.g. 2.5000"></div>'+
   '<div><label for="s-minsafe">Minimum Safe courses</label><input id="s-minsafe" data-filter="minSafe" type="number" step="1" min="0" inputmode="numeric" value="'+esc(filter.minSafe)+'" placeholder="e.g. 5"></div></div>'+
   '<div class="btnrow"><button type="button" class="btn ghost" data-action="export-csv">Export students CSV</button>'+
-  '<button type="button" class="btn ghost" data-action="copy-numbers">Copy WhatsApp numbers</button>'+
+  '<button type="button" class="btn ghost" data-action="copy-numbers">Copy WhatsApp numbers (current filter)</button>'+
+  '<button type="button" class="btn ghost" data-action="export-vcf">Export contacts .vcf (current filter)</button>'+
   '<button type="button" class="btn ghost" data-action="export-prefs-csv"'+(exportBusy?' disabled':'')+'>'+(exportBusy?'<span class="spinner dark"></span> Generating…':'Export preference lists (Excel CSV)')+'</button>'+
   '<button type="button" class="btn ghost" data-action="export-prefs-pdf"'+(exportBusy?' disabled':'')+'>'+(exportBusy?'<span class="spinner dark"></span> Generating…':'Export preference lists PDF')+'</button></div>'+
-  '<p class="small">Preference exports use the students shown by the current filters.</p>';
+  '<p class="small">Copy numbers, .vcf and preference exports use only the students shown by the current filters.</p>';
   if(!students.length)h+='<p>No students match. When a student enters a WhatsApp number and fills the check page, their data appears here.</p>';
   else{
     h+='<div class="tablewrap"><table><thead><tr><th>WhatsApp</th><th>Name</th><th>Index</th><th>Stream</th><th>District</th><th>Z</th><th>Safe</th><th>Status</th><th>Subjects</th><th>Prefs</th><th>Visits</th><th>Last seen</th><th></th></tr></thead><tbody>'+
@@ -383,7 +535,7 @@ function renderDashboard(){
       const subs=s.subjects.filter(x=>x.subject).map(x=>x.subject+' '+x.grade).join(', ');
       return '<tr><td>'+esc(s.whatsapp)+'</td><td>'+esc(s.name||'—')+'</td><td>'+esc(s.indexNo||'—')+'</td>'+
       '<td>'+esc(STREAM_LABEL[s.stream]||s.stream||'—')+'</td><td>'+esc(s.district||'—')+'</td><td>'+esc(s.zScore||'—')+'</td>'+
-      '<td>'+(s.safeCount==null?'—':s.safeCount)+'</td><td>'+statusBadge(s)+'</td>'+
+      '<td>'+(s.safeCount==null?'—':s.safeCount)+'</td><td>'+statusBadge(s)+guidanceBadge(s)+'</td>'+
       '<td>'+esc(subs||'—')+'</td><td>'+s.preferenceCount+'</td><td>'+(s.visitCount||0)+'</td>'+
       '<td>'+esc(fmtDate(s.lastSeen))+'</td>'+
       '<td><div class="btnrow" style="margin:0"><a class="btn ghost" href="'+esc(waMessageLink(s))+'" target="_blank" rel="noopener">WhatsApp</a>'+
@@ -391,6 +543,9 @@ function renderDashboard(){
     }).join('')+'</tbody></table></div>';
   }
   h+='</section>';
+  h+=segmentsHtml(allStudents,students);
+  h+=aptitudeHtml();
+  h+=deadlineHtml();
   const expiryLocal=dashboard.announcementExpiry?new Date(dashboard.announcementExpiry).toISOString().slice(0,16):'';
   h+='<section class="card"><h2>Announcement</h2>'+
   '<label for="ann-text">Message shown on the student page</label>'+
@@ -416,7 +571,7 @@ function renderDashboard(){
     '<dt>Common General Paper %</dt><dd>'+esc(s.cgp||'—')+'</dd>'+
     '<dt>O/L English / Maths</dt><dd>'+esc(s.olEnglish||'—')+' / '+esc(s.olMaths||'—')+'</dd>'+
     '<dt>Subjects</dt><dd>'+esc(subs||'—')+'</dd>'+
-    '<dt>Eligible / Safe / Borderline / Dream</dt><dd>'+
+    '<dt>Eligible / Safe / Borderline / High Target</dt><dd>'+
       (s.eligibleCount==null?'—':s.eligibleCount)+' / '+(s.safeCount==null?'—':s.safeCount)+' / '+
       (s.borderlineCount==null?'—':s.borderlineCount)+' / '+(s.dreamCount==null?'—':s.dreamCount)+'</dd>'+
     '<dt>Language</dt><dd>'+esc(s.language||'—')+'</dd>'+
@@ -424,7 +579,10 @@ function renderDashboard(){
     '<dt>Last seen</dt><dd>'+esc(fmtDate(s.lastSeen))+'</dd>'+
     '<dt>Visit count</dt><dd>'+(s.visitCount||0)+'</dd>'+
     '<dt>Save count</dt><dd>'+s.saveCount+'</dd>'+
-    '<dt>Preference list ('+s.preferenceCount+')</dt><dd style="white-space:pre-line">'+esc(prefNames||'—')+'</dd></dl>'+
+    '<dt>Preference list ('+s.preferenceCount+')</dt><dd style="white-space:pre-line">'+esc(prefNames||'—')+'</dd>'+
+    '<dt>Guidance requested</dt><dd>'+(s.guidanceRequested?('Yes — '+esc(fmtDate(s.guidanceRequestedAt))):'No')+'</dd>'+
+    (s.guidanceRequested?'<dt>Guidance note</dt><dd style="white-space:pre-line">'+esc(s.guidanceNote||'—')+'</dd>'+
+    '<dt>Guidance handled</dt><dd>'+(s.guidanceHandled?'Yes':'No — pending')+'</dd>':'')+'</dl>'+
     '<label for="admin-note">Admin note (only you see this)</label>'+
     '<textarea id="admin-note" placeholder="e.g. Called 24 Dec — guided preference order">'+esc(s.adminNote||'')+'</textarea>'+
     '<label for="follow-status">Follow-up status</label>'+
@@ -432,6 +590,8 @@ function renderDashboard(){
     '<p class="small" id="student-admin-msg"></p>'+
     '<div class="btnrow"><button type="button" class="btn" data-action="save-student-admin"'+(busy?' disabled':'')+'>'+(busy?'<span class="spinner"></span> Saving…':'Save note + status')+'</button>'+
     '<a class="btn ghost" href="'+esc(waMessageLink(s))+'" target="_blank" rel="noopener">WhatsApp message</a>'+
+    (s.guidanceRequested?'<button type="button" class="btn ghost" data-action="toggle-guidance"'+(busy?' disabled':'')+'>'+
+      (busy?'<span class="spinner dark"></span> Saving…':(s.guidanceHandled?'Reopen guidance':'Mark guidance handled'))+'</button>':'')+
     '<button type="button" class="btn ghost" data-action="close-student">Close</button></div></div></div>';
   }
   h+='<footer>Developed by Rashidh Hanaan (0722060030)</footer></main>';
@@ -444,13 +604,14 @@ function downloadBlob(blob,filename){
   setTimeout(()=>URL.revokeObjectURL(a.href),4000);
 }
 function exportCsv(){
-  const rows=[['WhatsApp','Name','Index No','Stream','District','Z-Score','CGP %','O/L English','O/L Maths','Subjects','Eligible','Safe','Borderline','Dream','Preference Count','Preferences','Follow-up Status','Admin Note','Language','First Seen','Last Seen','Visit Count','Save Count']];
+  const rows=[['WhatsApp','Name','Index No','Stream','District','Z-Score','CGP %','O/L English','O/L Maths','Subjects','Eligible','Safe','Borderline','High Target','Preference Count','Preferences','Follow-up Status','Admin Note','Guidance Requested','Guidance Requested At','Guidance Note','Guidance Handled','Language','First Seen','Last Seen','Visit Count','Save Count']];
   filteredStudents().forEach(s=>{
     rows.push([s.whatsapp,s.name,s.indexNo,STREAM_LABEL[s.stream]||s.stream,s.district,s.zScore,s.cgp,s.olEnglish,s.olMaths,
       s.subjects.filter(x=>x.subject).map(x=>x.subject+' '+x.grade).join(', '),
       s.eligibleCount==null?'':s.eligibleCount,s.safeCount==null?'':s.safeCount,
       s.borderlineCount==null?'':s.borderlineCount,s.dreamCount==null?'':s.dreamCount,
       s.preferenceCount,(s.preferences||[]).join(' '),s.followUpStatus||'New',s.adminNote||'',
+      s.guidanceRequested?'YES':'NO',s.guidanceRequestedAt||'',s.guidanceNote||'',s.guidanceHandled?'YES':'NO',
       s.language,s.firstSeen,s.lastSeen,s.visitCount||0,s.saveCount]);
   });
   downloadBlob(new Blob(['\ufeff'+rows.map(r=>r.map(csvCell).join(',')).join('\n')],{type:'text/csv'}),
@@ -486,9 +647,78 @@ document.addEventListener('click',e=>{
   else if(action==='export-prefs-csv')exportPrefsCsv();
   else if(action==='export-prefs-pdf')exportPrefsPdf();
   else if(action==='copy-numbers'){
-    const nums=filteredStudents().map(s=>s.whatsapp).join('\n');
+    const list=filteredStudents();
+    const nums=list.map(s=>s.whatsapp).join('\n');
     if(navigator.clipboard)navigator.clipboard.writeText(nums);
-    el.textContent='Copied ✓';setTimeout(()=>{el.textContent='Copy WhatsApp numbers';},2000);
+    el.textContent='Copied '+list.length+' (current filter) ✓';
+    setTimeout(()=>{el.textContent='Copy WhatsApp numbers (current filter)';},2000);
+  }
+  else if(action==='export-vcf'){
+    const list=filteredStudents();
+    downloadBlob(new Blob([buildVCard(list)],{type:'text/vcard;charset=utf-8'}),
+      'ugc-guide-students.vcf');
+    adminMsg='Contacts .vcf exported ('+list.length+' students, current filter).';renderDashboard();
+  }
+  else if(action==='segment'){
+    filter.status=el.dataset.status||'';filter.guidance=el.dataset.guidance||'';
+    adminMsg='';renderDashboard();
+  }
+  else if(action==='segment-stream'){
+    filter.stream=el.dataset.stream||'';adminMsg='';renderDashboard();
+  }
+  else if(action==='copy-template'){
+    const ta=document.getElementById('tpl-'+el.dataset.idx);
+    if(ta&&navigator.clipboard)navigator.clipboard.writeText(ta.value);
+    el.textContent='Copied ✓';setTimeout(()=>{el.textContent='Copy template';},2000);
+  }
+  else if(action==='toggle-guidance'&&selected){
+    const target=selected.whatsapp,handled=!selected.guidanceHandled;
+    busy=true;renderDashboard();
+    post({action:'setGuidanceHandled',pin:pin,whatsapp:target,handled:handled}).then(r=>{
+      busy=false;
+      if(r&&r.ok){
+        (dashboard.students||[]).forEach(x=>{if(x.whatsapp===target)x.guidanceHandled=r.guidanceHandled;});
+        if(selected&&selected.whatsapp===target)selected.guidanceHandled=r.guidanceHandled;
+        renderDashboard();
+        const m=document.getElementById('student-admin-msg');
+        if(m)m.textContent=r.guidanceHandled?'Guidance marked handled ✓':'Guidance reopened ✓';
+      }else{
+        renderDashboard();
+        const m=document.getElementById('student-admin-msg');
+        if(m)m.textContent='Could not save: '+((r&&r.error)||'unknown error')+
+          ' (update backend Code.gs and deploy a new version).';
+      }
+    }).catch(()=>{busy=false;renderDashboard();});
+  }
+  else if(action==='save-aptitude'){
+    const payload={};
+    aptitudeCourses(DATA).forEach(c=>{
+      const d=document.getElementById('apt-date-'+c.code);
+      const n=document.getElementById('apt-note-'+c.code);
+      payload[c.code]={date:d?d.value:'',note:n?n.value.trim():''};
+    });
+    aptDraft=payload;busy=true;renderDashboard();
+    post({action:'setAptitudeDates',pin:pin,aptitudeDates:payload}).then(r=>{
+      busy=false;
+      if(r&&r.ok){dashboard.aptitudeDates=r.aptitudeDates||{};aptDraft=null;adminMsg='Aptitude test dates saved ✓';}
+      else adminMsg='Could not save aptitude dates: '+((r&&r.error)||'unknown error')+
+        ' (update backend Code.gs and deploy a new version).';
+      renderDashboard();
+    }).catch(()=>{busy=false;adminMsg='Backend did not respond.';renderDashboard();});
+  }
+  else if(action==='save-deadline'||action==='clear-deadline'){
+    const payload=action==='clear-deadline'?{date:'',label:''}:
+      {date:(document.getElementById('deadline-date')||{}).value||'',
+       label:((document.getElementById('deadline-label')||{}).value||'').trim()};
+    deadlineDraft=payload;busy=true;renderDashboard();
+    post({action:'setDeadline',pin:pin,deadline:payload}).then(r=>{
+      busy=false;
+      if(r&&r.ok){dashboard.deadline=r.deadline||payload;deadlineDraft=null;
+        adminMsg=payload.date?'Deadline saved ✓':'Deadline cleared ✓';}
+      else adminMsg='Could not save deadline: '+((r&&r.error)||'unknown error')+
+        ' (update backend Code.gs and deploy a new version).';
+      renderDashboard();
+    }).catch(()=>{busy=false;adminMsg='Backend did not respond.';renderDashboard();});
   }
   else if(action==='view-student'){
     selected=(dashboard.students||[]).find(s=>s.whatsapp===el.dataset.whatsapp)||null;
@@ -547,6 +777,18 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('input',e=>{
   const el=e.target;
+  if(el.dataset&&(el.dataset.aptDate||el.dataset.aptNote)){
+    if(!aptDraft)aptDraft=JSON.parse(JSON.stringify((dashboard&&dashboard.aptitudeDates)||{}));
+    const code=el.dataset.aptDate||el.dataset.aptNote;
+    if(!aptDraft[code])aptDraft[code]={date:'',note:''};
+    if(el.dataset.aptDate)aptDraft[code].date=el.value;else aptDraft[code].note=el.value;
+    return;
+  }
+  if(el.id==='deadline-date'||el.id==='deadline-label'){
+    if(!deadlineDraft)deadlineDraft=Object.assign({},(dashboard&&dashboard.deadline)||{date:'',label:''});
+    if(el.id==='deadline-date')deadlineDraft.date=el.value;else deadlineDraft.label=el.value;
+    return;
+  }
   if(!el.dataset||!el.dataset.filter)return;
   const k=el.dataset.filter;
   if(['q','demandQ','zMin','zMax','minSafe'].indexOf(k)<0)return;
@@ -559,7 +801,7 @@ document.addEventListener('input',e=>{
 document.addEventListener('change',e=>{
   const el=e.target;
   if(el.dataset&&el.dataset.actionChange==='auto'){autoRefresh=el.checked;scheduleRefresh();}
-  else if(el.dataset&&el.dataset.filter&&['stream','district','status'].indexOf(el.dataset.filter)>=0){
+  else if(el.dataset&&el.dataset.filter&&['stream','district','status','guidance'].indexOf(el.dataset.filter)>=0){
     filter[el.dataset.filter]=el.value;renderDashboard();
   }
 });
